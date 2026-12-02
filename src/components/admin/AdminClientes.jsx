@@ -1,154 +1,200 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { supabase } from "../../supabase";
-import { brl, mascaraTelefone } from "../../lib/br";
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { gql, mut, brl, data, LOJA_ADMIN, idNum } from "../../lib/admin";
 import RoloScroll from "../RoloScroll";
 
-// CLIENTES — quem já comprou, e quanto.
-//
-// A lista vem da função `admin_clientes()` e não de um select na tabela,
-// por duas razões concretas: o e-mail mora em `auth.users`, que o
-// PostgREST não expõe; e o total gasto é uma agregação sobre `pedidos`
-// que, feita na tela, viraria uma consulta por cliente.
-//
-// O "gasto" conta só pedido que virou dinheiro (pago em diante). Somar
-// pedido pendente daria um número bonito e falso — e é justamente o
-// número que o dono usaria pra decidir quem merece atenção.
+// CLIENTES — a base de clientes da Shopify. Quem compra pelo site ou
+// cria conta no checkout aparece aqui; editar aqui edita na Shopify.
+const Q = `
+query Clientes($q: String) {
+  customers(first: 100, query: $q, sortKey: UPDATED_AT, reverse: true) {
+    nodes {
+      id displayName firstName lastName email phone note tags createdAt
+      numberOfOrders amountSpent { amount }
+      defaultAddress { city provinceCode }
+      emailMarketingConsent { marketingState }
+    }
+  }
+}`;
+
+const VAZIO = { firstName: "", lastName: "", email: "", phone: "", note: "", tags: "" };
+
 export default function AdminClientes() {
-  const [clientes, setClientes] = useState([]);
-  const [busca, setBusca] = useState("");
-  const [carregando, setCarregando] = useState(true);
+  const [params] = useSearchParams();
+  const [busca, setBusca] = useState(params.get("q") || "");
+  const [lista, setLista] = useState(null);
   const [erro, setErro] = useState("");
+  const [ok, setOk] = useState("");
+  const [aberto, setAberto] = useState(null); // id ou "novo"
+  const [form, setForm] = useState(VAZIO);
+  const [ocupado, setOcupado] = useState(false);
+
+  const carregar = useCallback(async () => {
+    try {
+      const d = await gql(Q, { q: busca.trim() || null });
+      setLista(d.customers.nodes);
+    } catch (e) {
+      setErro(e.message);
+    }
+  }, [busca]);
 
   useEffect(() => {
-    (async () => {
-      const { data, error } = await supabase.rpc("admin_clientes");
-      if (error) setErro("Não foi possível carregar os clientes.");
-      setClientes(data || []);
-      setCarregando(false);
-    })();
-  }, []);
+    const t = setTimeout(carregar, busca ? 350 : 0);
+    return () => clearTimeout(t);
+  }, [carregar, busca]);
 
-  const visiveis = useMemo(() => {
-    const t = busca.trim().toLowerCase();
-    if (!t) return clientes;
-    return clientes.filter(
-      (c) =>
-        (c.nome || "").toLowerCase().includes(t) ||
-        (c.email || "").toLowerCase().includes(t)
+  function abrir(c) {
+    if (aberto === (c?.id || "novo")) return setAberto(null);
+    setAberto(c?.id || "novo");
+    setForm(
+      c
+        ? {
+            firstName: c.firstName || "",
+            lastName: c.lastName || "",
+            email: c.email || "",
+            phone: c.phone || "",
+            note: c.note || "",
+            tags: c.tags.join(", "),
+          }
+        : VAZIO
     );
-  }, [clientes, busca]);
+  }
 
-  const compradores = clientes.filter((c) => c.pedidos_total > 0);
-  const receita = compradores.reduce((s, c) => s + Number(c.gasto_centavos), 0);
-  // Ticket médio por cliente: numa loja de peça cara, esse número diz mais
-  // sobre o negócio que a contagem de cadastros.
-  const ticket = compradores.length ? Math.round(receita / compradores.length) : 0;
+  async function salvar(e) {
+    e.preventDefault();
+    setErro("");
+    setOk("");
+    setOcupado(true);
+    try {
+      const input = {
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email || null,
+        phone: form.phone || null,
+        note: form.note,
+        tags: form.tags.split(",").map((t) => t.trim()).filter(Boolean),
+      };
+      if (aberto === "novo") {
+        await mut(
+          `mutation($in: CustomerInput!) { customerCreate(input: $in) { customer { id } userErrors { message } } }`,
+          { in: input },
+          "customerCreate"
+        );
+      } else {
+        await mut(
+          `mutation($in: CustomerInput!) { customerUpdate(input: $in) { customer { id } userErrors { message } } }`,
+          { in: { id: aberto, ...input } },
+          "customerUpdate"
+        );
+      }
+      setOk("Cliente salvo na Shopify.");
+      setAberto(null);
+      await carregar();
+    } catch (err) {
+      setErro(err.message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const campo = (k, rot, tipo = "text", todo = false) => (
+    <label className={`adm__campo${todo ? " adm__campo--todo" : ""}`}>
+      <span>{rot}</span>
+      <input type={tipo} value={form[k]} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} />
+    </label>
+  );
+
+  const formulario = (
+    <form className="adm__form" onSubmit={salvar}>
+      <div className="adm__form-grid">
+        {campo("firstName", "Nome")}
+        {campo("lastName", "Sobrenome")}
+        {campo("email", "E-mail", "email")}
+        {campo("phone", "Telefone (+55…)", "tel")}
+        {campo("tags", "Tags (vírgula)", "text", true)}
+        <label className="adm__campo adm__campo--todo">
+          <span>Observação</span>
+          <textarea rows={2} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
+        </label>
+      </div>
+      <div className="adm__acoes">
+        <button className="adm__btn" disabled={ocupado}>
+          Salvar
+        </button>
+        <button type="button" className="adm__btn-fino" onClick={() => setAberto(null)}>
+          Fechar
+        </button>
+        {aberto !== "novo" && (
+          <a className="adm__btn-fino" href={`${LOJA_ADMIN}/customers/${idNum(aberto)}`} target="_blank" rel="noreferrer">
+            Endereços e histórico na Shopify ↗
+          </a>
+        )}
+      </div>
+    </form>
+  );
 
   return (
     <div className="adm__pagina">
-      <header className="adm__cabeca">
-        <p className="adm__ola">Base</p>
-        <h1 className="adm__titulo">Clientes</h1>
+      <header className="adm__cabeca adm__cabeca--linha">
+        <div>
+          <p className="adm__ola">Base da Shopify</p>
+          <h1 className="adm__titulo">Clientes</h1>
+        </div>
+        <button type="button" className="adm__btn" onClick={() => abrir(null)}>
+          + Novo cliente
+        </button>
       </header>
 
-      <div className="adm__cards">
-        <article className="adm__card">
-          <p className="adm__card-rotulo">Cadastros</p>
-          <p className="adm__card-valor">{clientes.length}</p>
-          <p className="adm__card-pe">
-            <span className="adm__card-nota">contas criadas</span>
-          </p>
-        </article>
-        <article className="adm__card">
-          <p className="adm__card-rotulo">Já compraram</p>
-          <p className="adm__card-valor">{compradores.length}</p>
-          <p className="adm__card-pe">
-            <span className="adm__card-nota">
-              {clientes.length
-                ? `${Math.round((compradores.length / clientes.length) * 100)}% da base`
-                : ""}
-            </span>
-          </p>
-        </article>
-        <article className="adm__card">
-          <p className="adm__card-rotulo">Gasto médio</p>
-          <p className="adm__card-valor">{brl(ticket)}</p>
-          <p className="adm__card-pe">
-            <span className="adm__card-nota">por cliente que comprou</span>
-          </p>
-        </article>
-      </div>
-
       <div className="adm__ferramentas">
-        <span />
         <input
           className="adm__busca"
           type="search"
-          placeholder="Buscar por nome ou e-mail"
+          placeholder="Buscar nome, e-mail ou telefone"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
       </div>
 
       {erro && <p className="adm__erro">{erro}</p>}
+      {ok && <p className="adm__ok">{ok}</p>}
+      {aberto === "novo" && <section className="adm__painel adm__painel--destaque">{formulario}</section>}
 
-      {carregando ? (
-        <p className="adm__vazio-txt">Carregando…</p>
-      ) : visiveis.length === 0 ? (
-        <p className="adm__vazio-txt">Ninguém por aqui ainda.</p>
+      {!lista ? (
+        <p className="adm__vazio-txt">Carregando clientes…</p>
+      ) : lista.length === 0 ? (
+        <p className="adm__vazio-txt">{busca ? "Ninguém com esse termo." : "Nenhum cliente ainda."}</p>
       ) : (
         <RoloScroll className="adm__tabela-rolo">
           <table className="adm__tabela">
             <thead>
               <tr>
                 <th>Cliente</th>
-                <th>Contato</th>
+                <th>Cidade</th>
                 <th className="adm__col-num">Pedidos</th>
-                <th className="adm__col-num">Gasto</th>
-                <th>Última compra</th>
+                <th className="adm__col-num">Total gasto</th>
+                <th>Desde</th>
               </tr>
             </thead>
             <tbody>
-              {visiveis.map((c) => (
-                <tr key={c.id}>
+              {lista.map((c) => [
+                <tr key={c.id} className={`adm__linha${aberto === c.id ? " is-aberta" : ""}`} onClick={() => abrir(c)}>
                   <td>
-                    <strong>{c.nome || "sem nome"}</strong>
-                    <span className="adm__cel-sub">
-                      desde {new Date(c.criado_em).toLocaleDateString("pt-BR")}
-                    </span>
+                    {c.displayName || "—"}
+                    <span className="adm__cel-sub">{[c.email, c.phone].filter(Boolean).join(" · ")}</span>
                   </td>
                   <td className="adm__cel-fraca">
-                    {c.email}
-                    {c.telefone && (
-                      <span className="adm__cel-sub">
-                        {mascaraTelefone(c.telefone)}
-                      </span>
-                    )}
+                    {c.defaultAddress ? `${c.defaultAddress.city}/${c.defaultAddress.provinceCode}` : "—"}
                   </td>
-                  <td className="adm__col-num">
-                    {c.pedidos_total > 0 ? (
-                      <Link className="adm__link" to={`/admin/pedidos?pedido=${c.email}`}>
-                        {c.pedidos_total}
-                      </Link>
-                    ) : (
-                      <span className="adm__cel-fraca">0</span>
-                    )}
-                  </td>
-                  <td className="adm__col-num">
-                    {Number(c.gasto_centavos) > 0 ? (
-                      brl(Number(c.gasto_centavos))
-                    ) : (
-                      <span className="adm__cel-fraca">—</span>
-                    )}
-                  </td>
-                  <td className="adm__cel-fraca">
-                    {c.ultimo_pedido
-                      ? new Date(c.ultimo_pedido).toLocaleDateString("pt-BR")
-                      : "nunca comprou"}
-                  </td>
-                </tr>
-              ))}
+                  <td className="adm__col-num">{c.numberOfOrders}</td>
+                  <td className="adm__col-num">{brl(c.amountSpent.amount)}</td>
+                  <td className="adm__cel-fraca">{data(c.createdAt)}</td>
+                </tr>,
+                aberto === c.id && (
+                  <tr key={`${c.id}-ed`} className="adm__detalhe-linha">
+                    <td colSpan={5}>{formulario}</td>
+                  </tr>
+                ),
+              ])}
             </tbody>
           </table>
         </RoloScroll>

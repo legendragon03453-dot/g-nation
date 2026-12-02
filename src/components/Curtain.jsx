@@ -4,7 +4,7 @@ import { motion, useScroll, useTransform, useMotionValueEvent } from "framer-mot
 import "./Curtain.css";
 import ImageCrossfade from "./ImageCrossfade";
 import LogoG from "./LogoG";
-import { useCatalog } from "../CatalogContext";
+import { useCatalog, useSite } from "../CatalogContext";
 import PecaCard from "./PecaCard";
 
 const LEFT_IMAGES = [
@@ -117,6 +117,8 @@ function LancCard({ p, i }) {
 // leve subida) na segunda metade do scroll do pin, depois que as fotos já
 // se abriram.
 export default function Curtain() {
+  const fotosEsquerda = useSite("cortina_esquerda", LEFT_IMAGES);
+  const fotosDireita = useSite("cortina_direita", RIGHT_IMAGES);
   const LANCAMENTOS = useLancamentos();
   const curtainRef = useRef(null);
   const { scrollYProgress } = useScroll({
@@ -178,7 +180,7 @@ export default function Curtain() {
       <div className="curtain__pin">
         <div className="curtain__slices">
           <motion.div className="curtain__slice" style={abreA}>
-            <ImageCrossfade images={LEFT_IMAGES} className="curtain__slice-inner" />
+            <ImageCrossfade images={fotosEsquerda} className="curtain__slice-inner" />
             <motion.div
               className="curtain__tag curtain__tag--left"
               initial={{ opacity: 0, y: 32 }}
@@ -201,7 +203,7 @@ export default function Curtain() {
           </motion.div>
 
           <motion.div className="curtain__slice" style={abreB}>
-            <ImageCrossfade images={RIGHT_IMAGES} className="curtain__slice-inner" />
+            <ImageCrossfade images={fotosDireita} className="curtain__slice-inner" />
             <motion.div
               className="curtain__tag curtain__tag--right"
               initial={{ opacity: 0, y: 32 }}

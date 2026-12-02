@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform, useMotionValueEvent } from "framer-motion";
-import { useCatalog } from "../CatalogContext";
+import { useCatalog, useSite } from "../CatalogContext";
 import Wordmark from "./Wordmark";
 import "./Hero.css";
 import Ticker from "./Ticker";
@@ -67,9 +67,11 @@ function useChapter(progress, tIn, tOut) {
   return { opacity, y, visibility };
 }
 
-function ChapterCard({ slug, align }) {
-  const { buscarPorSlug } = useCatalog();
-  const p = buscarPorSlug(slug);
+// A peça de cada capítulo é escolhida no painel (/admin → Site). Sem
+// escolha, entram as primeiras em destaque — ou as primeiras do catálogo.
+function ChapterCard({ slug, ordem = 0, align }) {
+  const { buscarPorSlug, destaques, produtos } = useCatalog();
+  const p = (slug && buscarPorSlug(slug)) || [...destaques, ...produtos][ordem];
   if (!p) return null;
   return (
     <Link className={`hero__card hero__card--${align}`} to={`/produto/${p.slug}`}>
@@ -110,6 +112,10 @@ function useTelaEstreita() {
 }
 
 export default function Hero() {
+  const peca1 = useSite("hero_peca_1", null);
+  const peca2 = useSite("hero_peca_2", null);
+  const videoUrl = useSite("hero_video_url", null);
+  const poster = useSite("hero_poster", "/assets/hero/hero-video-poster-new.jpg");
   const ref = useRef(null);
   const telaEstreita = useTelaEstreita();
   const { scrollYProgress } = useScroll({
@@ -257,11 +263,12 @@ export default function Hero() {
               ref={videoRef}
               className="hero__joia-media"
               src={
-                telaEstreita
+                videoUrl ||
+                (telaEstreita
                   ? "/assets/hero/hero-video-mobile.mp4"
-                  : "/assets/hero/hero-video.mp4"
+                  : "/assets/hero/hero-video.mp4")
               }
-              poster="/assets/hero/hero-video-poster-new.jpg"
+              poster={poster}
               preload="auto"
               muted
               playsInline
@@ -279,7 +286,7 @@ export default function Hero() {
               <span className="hero__word-solid">BRILHO</span>
               <span className="hero__word-outline">DE VERDADE</span>
             </h2>
-            <ChapterCard slug="trevo-royal" align="right" />
+            <ChapterCard slug={peca1} ordem={0} align="right" />
           </motion.div>
 
           {/* CAPÍTULO 2 — close nos olhos */}
@@ -303,7 +310,7 @@ export default function Hero() {
               <span className="hero__word-outline">NO PEITO</span>
             </h2>
             <div className="hero__chapter-left">
-              <ChapterCard slug="trevo-gold" align="left" />
+              <ChapterCard slug={peca2} ordem={1} align="left" />
               <Link className="hero__cta hero__cta--chapter" to="/colecao/g-shop">
                 <span aria-hidden="true">↗</span> VER PEÇAS
               </Link>

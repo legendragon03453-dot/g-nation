@@ -1,23 +1,40 @@
-// As etiquetas de status do Figma: PAGO em verde, PENDENTE em amarelo,
-// ENVIADO em azul — contorno fino, fundo translúcido, texto em caixa
-// alta. Os outros três estados do banco não aparecem no frame (ele só
-// mostra cinco pedidos de exemplo), então ganham tom coerente com o
-// significado: produção segue o azul de "andando", entregue acompanha o
-// verde de "deu certo", cancelado fica no vermelho da marca.
-//
-// Vive em arquivo próprio porque três telas mostram a mesma etiqueta
-// (dashboard, lista de pedidos e, depois, a ficha do pedido). Duplicar o
-// mapa em cada uma é como as cores param de bater entre telas.
-export const STATUS = {
-  aguardando_pagamento: { rotulo: "Pendente", tom: "espera" },
-  pago: { rotulo: "Pago", tom: "ok" },
-  em_producao: { rotulo: "Em produção", tom: "andando" },
-  enviado: { rotulo: "Enviado", tom: "andando" },
-  entregue: { rotulo: "Entregue", tom: "ok" },
-  cancelado: { rotulo: "Cancelado", tom: "ruim" },
+// Etiquetas de status do pedido — mesmas cores do Figma (verde = deu
+// certo, amarelo = esperando, azul = andando, vermelho = problema),
+// agora traduzindo os status da Shopify.
+export const PAGAMENTO = {
+  PAID: { rotulo: "Pago", tom: "ok" },
+  PENDING: { rotulo: "Pagamento pendente", tom: "espera" },
+  AUTHORIZED: { rotulo: "Autorizado", tom: "andando" },
+  PARTIALLY_PAID: { rotulo: "Pago em parte", tom: "espera" },
+  PARTIALLY_REFUNDED: { rotulo: "Reembolso parcial", tom: "andando" },
+  REFUNDED: { rotulo: "Reembolsado", tom: "ruim" },
+  VOIDED: { rotulo: "Anulado", tom: "ruim" },
+  EXPIRED: { rotulo: "Expirado", tom: "ruim" },
 };
 
-export function StatusBadge({ status }) {
-  const s = STATUS[status] || STATUS.aguardando_pagamento;
+export const ENVIO = {
+  UNFULFILLED: { rotulo: "A enviar", tom: "espera" },
+  PARTIALLY_FULFILLED: { rotulo: "Enviado em parte", tom: "andando" },
+  FULFILLED: { rotulo: "Enviado", tom: "ok" },
+  IN_PROGRESS: { rotulo: "Em preparo", tom: "andando" },
+  ON_HOLD: { rotulo: "Em espera", tom: "espera" },
+  SCHEDULED: { rotulo: "Agendado", tom: "andando" },
+  RESTOCKED: { rotulo: "Devolvido", tom: "ruim" },
+  PENDING_FULFILLMENT: { rotulo: "A enviar", tom: "espera" },
+  OPEN: { rotulo: "A enviar", tom: "espera" },
+};
+
+export function StatusBadge({ mapa, valor, rotulo, tom }) {
+  const s = mapa ? mapa[valor] || { rotulo: valor || "—", tom: "espera" } : { rotulo, tom };
   return <span className={`adm__badge adm__badge--${s.tom}`}>{s.rotulo}</span>;
+}
+
+export function StatusPedido({ pedido }) {
+  if (pedido.cancelledAt) return <StatusBadge rotulo="Cancelado" tom="ruim" />;
+  return (
+    <span className="adm__badges">
+      <StatusBadge mapa={PAGAMENTO} valor={pedido.displayFinancialStatus} />
+      <StatusBadge mapa={ENVIO} valor={pedido.displayFulfillmentStatus} />
+    </span>
+  );
 }

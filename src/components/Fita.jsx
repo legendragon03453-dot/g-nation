@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import Ticker from "./Ticker";
 import LogoG from "./LogoG";
 import "./Fita.css";
+import { useSite } from "../CatalogContext";
 
 // Fita de serviços — réplica da ribbon do template SYLVEN
 // (careful-property-333188.framer.app), auditada no devtools: barra
@@ -25,6 +26,7 @@ const ITEMS = [
 ];
 
 export default function Fita() {
+  const itens = useSite("fita_itens", ITEMS);
   const [open, setOpen] = useState(false);
 
   return (
@@ -44,7 +46,7 @@ export default function Fita() {
           hover (scale 1.4) sem colidir — scale (não fontSize) preserva a
           largura de layout, então o loop infinito do marquee não quebra. */}
       <Ticker speed={60} direction="left" gap={72} hoverFactor={0.4} fadeWidth={0}>
-        {ITEMS.map((item) => (
+        {itens.map((item) => (
           <motion.span
             className="fita__item"
             key={item}

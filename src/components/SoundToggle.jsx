@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { supabase } from "../supabase";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useCatalog } from "../CatalogContext";
 import "./SoundToggle.css";
 
 // Trilha do site: tenta tocar assim que abre; se o browser bloquear o
@@ -18,35 +18,26 @@ const START_PADRAO = 44; // a faixa original entra a partir deste segundo
 export default function SoundToggle() {
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
-  const [cfg, setCfg] = useState(null);
-
-  // Busca a configuração ANTES de montar o áudio. Trocar o `src` de um
-  // <audio> que já está tocando corta a música no meio; melhor esperar a
-  // resposta (é uma consulta pequena) e montar já com a faixa certa.
-  useEffect(() => {
-    let vivo = true;
-    (async () => {
-      const { data } = await supabase
-        .from("configuracoes")
-        .select("musica_url, musica_inicio_seg, musica_volume, musica_ativa")
-        .eq("id", 1)
-        .maybeSingle();
-      if (!vivo) return;
-      // Sem configuração (banco fora do ar, tabela vazia) a loja continua
-      // com a trilha original em vez de ficar muda.
-      setCfg(
-        data || {
-          musica_url: TRACK_PADRAO,
-          musica_inicio_seg: START_PADRAO,
-          musica_volume: 0.55,
-          musica_ativa: true,
-        }
-      );
-    })();
-    return () => {
-      vivo = false;
-    };
-  }, []);
+  // Música vem do conteúdo do site na Shopify (painel /admin → Site).
+  // Espera o conteúdo chegar (depoimentos != null) pra montar o áudio já
+  // com a faixa certa — trocar o src no meio corta a música.
+  const { site, depoimentos } = useCatalog();
+  const pronto = depoimentos !== null;
+  const url = site.musica_url || TRACK_PADRAO;
+  const ativa = site.musica_ativa !== false;
+  // memo pelos valores: um objeto novo a cada render recriaria o áudio
+  const cfg = useMemo(
+    () =>
+      pronto
+        ? {
+            musica_url: url,
+            musica_inicio_seg: url === TRACK_PADRAO ? START_PADRAO : 0,
+            musica_volume: 0.55,
+            musica_ativa: ativa,
+          }
+        : null,
+    [pronto, url, ativa]
+  );
 
   useEffect(() => {
     if (!cfg || !cfg.musica_ativa || !cfg.musica_url) return;

@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import LogoG from "./LogoG";
 import { useCart } from "../CartContext";
-import { useAuth } from "../AuthContext";
+import { URL_CONTA } from "../lib/shopify";
 import "./Navbar.css";
 
 // NAVBAR GLOBAL — uma só no site inteiro (node 27:40 do Figma).
@@ -39,7 +39,6 @@ const CATEGORIAS = [
 
 export default function Navbar({ variant = "overlay" }) {
   const { totalItens, abrir } = useCart();
-  const { logado, nome } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [menuAberto, setMenuAberto] = useState(false);
@@ -236,19 +235,19 @@ export default function Navbar({ variant = "overlay" }) {
           />
           {totalItens > 0 && <span className="navbar__badge">{totalItens}</span>}
         </button>
-        {/* logado: o ícone acende no vermelho da marca e o título diz o
-            nome — é o sinal de que a sessão está de pé */}
-        <Link
-          className={`navbar__icon-btn${logado ? " is-logado" : ""}`}
-          to={logado ? "/conta" : "/login"}
-          aria-label={logado ? `Minha conta (${nome})` : "Entrar"}
-          title={logado ? nome : "Entrar"}
+        {/* Conta de cliente da Shopify: login por código no e-mail,
+            pedidos, rastreio e endereços. */}
+        <a
+          className="navbar__icon-btn"
+          href={URL_CONTA}
+          aria-label="Minha conta"
+          title="Minha conta"
         >
           <span
             className="navbar__icon"
             style={{ maskImage: "url(/assets/colecao/mask-user.png)", WebkitMaskImage: "url(/assets/colecao/mask-user.png)" }}
           />
-        </Link>
+        </a>
         {/* BUSCA DE VERDADE. Era um <Link to="/colecao/g-shop">: clicar na
             lupa levava pra vitrine inteira, sem buscar nada. Agora abre um
             campo e leva o termo pra vitrine, que filtra por nome,

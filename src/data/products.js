@@ -130,10 +130,11 @@ export function getProductBySlug(slug) {
 export const COLLECTIONS = {
   "g-shop": { title: "G-Shop", category: null },
   "g-customizadas": { title: "G-Customizadas", category: "G-Customizadas" },
-  correntes: { title: "Correntes", category: "Cordões" },
+  correntes: { title: "Correntes", category: "Correntes" },
   aneis: { title: "Anéis", category: "Anéis" },
   pulseiras: { title: "Pulseiras", category: "Pulseiras" },
   pingentes: { title: "Pingentes", category: "Pingentes" },
+  acessorios: { title: "Acessórios", category: "Acessórios" },
 };
 
 export function getCollection(slug) {

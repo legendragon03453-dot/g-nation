@@ -1,12 +1,13 @@
-import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { useCatalog } from "../CatalogContext";
+import { useCatalog, useSite } from "../CatalogContext";
 import Wordmark from "./Wordmark";
 import Navbar from "./Navbar";
 import { useCart } from "../CartContext";
 import "./ProductPage.css";
 import { fotoProduto } from "../lib/img";
+import { brl } from "../lib/shopify";
 
 // Motion da página (framer-motion): foto entra com fade+scale suave, a
 // coluna de info revela em stagger (categoria → título → preço →
@@ -34,31 +35,85 @@ const itemVariants = {
 // Fontes: Benzin-Bold não é licenciada/disponível — mantido o substituto
 // já usado no resto do projeto (var(--font-mono), JetBrains Mono 700).
 // Archivo Black e Open Sauce One são fontes reais do Google Fonts.
+// Primeira combinação disponível vira a seleção inicial — a página nunca
+// abre oferecendo uma variante esgotada se existe outra em estoque.
+function selecaoInicial(product) {
+  if (!product) return {};
+  const v = product.variantes.find((x) => x.disponivel) || product.variantes[0];
+  return v ? { ...v.opcoes } : {};
+}
+
 export default function ProductPage() {
   const { slug } = useParams();
-  const { produtos, buscarPorSlug } = useCatalog();
+  const { produtos, buscarPorSlug, carregado } = useCatalog();
   const product = buscarPorSlug(slug);
-  const photoUrl = product ? fotoProduto(product.img) : null;
+  const navigate = useNavigate();
+  const freteTitulo = useSite("frete_titulo", "FRETE GRÁTIS PARA TODO BRASIL");
+  const freteTexto = useSite("frete_texto", "Entrega expressa entre 2 e 5 dias úteis.");
+  const sobreMarca = useSite(
+    "sobre_marca",
+    "Marca de joias e acessórios de streetwear premium. Cultura de rua com acabamento de luxo. Curadoria fechada, peças com presença, preço que filtra."
+  );
+  const emailContato = useSite("email_contato", "contato@gnation.com.br");
+  const horario = useSite("horario", "Seg - Sex: 09h às 18h");
 
-  const [material, setMaterial] = useState(product?.materials[0]);
-  const [size, setSize] = useState(product?.sizes[0]);
+  const [escolha, setEscolha] = useState(() => selecaoInicial(product));
+  const [fotoAtiva, setFotoAtiva] = useState(null);
   const { adicionar } = useCart();
 
-  // Material e tamanho vão junto: a sacola trata cada combinação como uma
-  // linha própria, como numa loja de verdade. `adicionar` já abre a
-  // gaveta — sem isso a pessoa clica e nada visível acontece.
+  // A variante é a combinação exata das opções escolhidas.
+  const variante = useMemo(() => {
+    if (!product) return null;
+    return (
+      product.variantes.find((v) =>
+        product.opcoes.every((o) => v.opcoes[o.nome] === escolha[o.nome])
+      ) || (product.opcoes.length === 0 ? product.variantes[0] : null)
+    );
+  }, [product, escolha]);
+
+  // Uma opção só fica clicável se, mantidas as outras escolhas, existe
+  // combinação à venda com ela.
+  function valorDisponivel(nome, valor) {
+    return product.variantes.some(
+      (v) =>
+        v.disponivel &&
+        v.opcoes[nome] === valor &&
+        product.opcoes.every((o) => o.nome === nome || v.opcoes[o.nome] === escolha[o.nome])
+    );
+  }
+
+  function escolher(nome, valor) {
+    setEscolha((e) => ({ ...e, [nome]: valor }));
+    setFotoAtiva(null);
+  }
+
+  const podeComprar = !!variante?.disponivel;
+
   function addToCart() {
-    adicionar(product, { material, tamanho: size });
+    if (!podeComprar) return;
+    adicionar(product, variante);
+  }
+
+  function comprarAgora() {
+    if (!podeComprar) return;
+    adicionar(product, variante, { abrir: false });
+    navigate("/checkout");
   }
 
   if (!product) {
     return (
       <div className="pp pp--empty">
-        <p>Produto não encontrado.</p>
-        <Link to="/">Voltar pra home</Link>
+        <p>{carregado ? "Produto não encontrado." : "Carregando a peça…"}</p>
+        {carregado && <Link to="/">Voltar pra home</Link>}
       </div>
     );
   }
+
+  const fotos = product.imagens.length ? product.imagens : [product.img].filter(Boolean);
+  const photoUrl = fotoProduto(fotoAtiva || variante?.img || product.img);
+  const preco = variante ? brl(variante.preco) : product.price;
+  const precoCheio =
+    variante?.precoCheio && variante.precoCheio > variante.preco ? brl(variante.precoCheio) : null;
 
   const others = produtos.filter((p) => p.slug !== product.slug).slice(0, 3);
 
@@ -76,6 +131,21 @@ export default function ProductPage() {
           >
             <img src={photoUrl} alt={product.title} />
           </motion.div>
+          {fotos.length > 1 && (
+            <div className="pp__thumbs">
+              {fotos.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={`pp__thumb${f === photoUrl ? " is-active" : ""}`}
+                  onClick={() => setFotoAtiva(f)}
+                  aria-label="Ver foto"
+                >
+                  <img src={f} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <motion.div
@@ -87,69 +157,60 @@ export default function ProductPage() {
           <motion.div className="pp__title-block" variants={itemVariants}>
             <span className="pp__eyebrow">{product.category}</span>
             <h1 className="pp__title">{product.title}</h1>
-            <p className="pp__price">{product.price}</p>
+            <p className="pp__price">
+              {precoCheio && <s className="pp__price-full">{precoCheio}</s>}
+              {preco}
+            </p>
           </motion.div>
 
-          <motion.div className="pp__selectors" variants={itemVariants}>
-            <div className="pp__selector">
-              <span className="pp__selector-label">Material</span>
-              <div className="pp__chips">
-                {product.materials.map((m) => (
-                  <motion.button
-                    key={m}
-                    type="button"
-                    className={`pp__chip${m === material ? " is-active" : ""}`}
-                    onClick={() => setMaterial(m)}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.94 }}
-                    transition={{ type: "spring", stiffness: 420, damping: 22 }}
-                  >
-                    {m.toUpperCase()}
-                  </motion.button>
-                ))}
-              </div>
-            </div>
-
-            <div className="pp__selector">
-              <div className="pp__selector-head">
-                <span className="pp__selector-label">Tamanho</span>
-                <button type="button" className="pp__size-guide">
-                  GUIA DE TAMANHOS
-                </button>
-              </div>
-              <div className="pp__chips">
-                {product.sizes.map((s) => (
-                  <motion.button
-                    key={s}
-                    type="button"
-                    className={`pp__chip pp__chip--size${s === size ? " is-active" : ""}`}
-                    onClick={() => setSize(s)}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.94 }}
-                    transition={{ type: "spring", stiffness: 420, damping: 22 }}
-                  >
-                    {s}
-                  </motion.button>
-                ))}
-              </div>
-            </div>
-          </motion.div>
+          {product.opcoes.length > 0 && (
+            <motion.div className="pp__selectors" variants={itemVariants}>
+              {product.opcoes.map((o) => (
+                <div className="pp__selector" key={o.nome}>
+                  <span className="pp__selector-label">{o.nome}</span>
+                  <div className="pp__chips">
+                    {o.valores.map((m) => {
+                      const livre = valorDisponivel(o.nome, m);
+                      return (
+                        <motion.button
+                          key={m}
+                          type="button"
+                          className={`pp__chip${m.length <= 4 ? " pp__chip--size" : ""}${
+                            m === escolha[o.nome] ? " is-active" : ""
+                          }${livre ? "" : " is-esgotado"}`}
+                          onClick={() => escolher(o.nome, m)}
+                          title={livre ? m : `${m} — esgotado`}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.94 }}
+                          transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                        >
+                          {m.toUpperCase()}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          )}
 
           <motion.div className="pp__actions" variants={itemVariants}>
             <motion.button
               type="button"
               className="pp__btn pp__btn--atc"
               onClick={addToCart}
+              disabled={!podeComprar}
               whileHover={{ scale: 1.02, y: -2 }}
               whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 380, damping: 22 }}
             >
-              ADICIONAR AO CARRINHO
+              {podeComprar ? "ADICIONAR AO CARRINHO" : "ESGOTADO"}
             </motion.button>
             <motion.button
               type="button"
               className="pp__btn pp__btn--buy"
-              onClick={addToCart}
+              onClick={comprarAgora}
+              disabled={!podeComprar}
               whileHover={{ scale: 1.02, y: -2 }}
               whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 380, damping: 22 }}
@@ -160,14 +221,14 @@ export default function ProductPage() {
 
           <motion.div className="pp__description" variants={itemVariants}>
             <h3>SOBRE A PEÇA</h3>
-            <p>{product.description}</p>
+            <p style={{ whiteSpace: "pre-line" }}>{product.description}</p>
           </motion.div>
 
           <motion.div className="pp__shipping" variants={itemVariants}>
             <img src="/assets/produto/icon-truck.svg" alt="" />
             <div>
-              <strong>FRETE GRÁTIS PARA TODO BRASIL</strong>
-              <span>Entrega expressa entre 2 e 5 dias úteis.</span>
+              <strong>{freteTitulo}</strong>
+              <span>{freteTexto}</span>
             </div>
           </motion.div>
         </motion.div>
@@ -215,10 +276,7 @@ export default function ProductPage() {
         <div className="pp__footer-main">
           <div className="pp__footer-brand">
             <h4><Wordmark flat /></h4>
-            <p>
-              Marca de joias e acessórios de streetwear premium. Cultura de rua com acabamento
-              de luxo. Curadoria fechada, peças com presença, preço que filtra.
-            </p>
+            <p>{sobreMarca}</p>
             <div className="pp__footer-socials">
               <span>SIGA A CULTURA</span>
               <div className="pp__footer-social-icons">
@@ -239,11 +297,11 @@ export default function ProductPage() {
             <span>ATENDIMENTO</span>
             <div>
               <p className="pp__footer-contact-label">Email</p>
-              <p className="pp__footer-contact-value">contato@gnation.com.br</p>
+              <p className="pp__footer-contact-value">{emailContato}</p>
             </div>
             <div>
               <p className="pp__footer-contact-label">Horário</p>
-              <p className="pp__footer-contact-value">Seg - Sex: 09h às 18h</p>
+              <p className="pp__footer-contact-value">{horario}</p>
             </div>
           </div>
         </div>

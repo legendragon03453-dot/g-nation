@@ -1,81 +1,45 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { supabase } from "./supabase";
-import {
-  PRODUCTS as PRODUTOS_EMBUTIDOS,
-  COLLECTIONS,
-} from "./data/products";
+import { COLLECTIONS } from "./data/products";
+import { carregarCatalogo, carregarSite, shopifyConfigurado } from "./lib/shopify";
 
-// CATÁLOGO — a vitrine passa a ler o banco.
+// CATÁLOGO + CONTEÚDO — tudo vem da Shopify.
 //
-// Até aqui, `src/data/products.js` era a fonte de verdade da loja: um
-// array dentro do bundle. Isso significava que cadastrar uma peça ou
-// mudar um preço exigia commit e deploy — e, depois que o painel-admin
-// entrou, produzia o pior dos mundos: o dono cadastrava um pingente,
-// via na lista do admin, e a loja continuava mostrando os oito produtos
-// de sempre. Foi exatamente o que aconteceu ao testar.
+// Produtos, preços, fotos e estoque saem da Storefront API; banners,
+// textos e depoimentos saem dos metaobjects "gnation_site" e
+// "gnation_depoimento". Editou no admin da Shopify ou no nosso /admin,
+// a próxima visita já mostra.
 //
-// Agora o banco manda. O array continua no repositório com UMA função:
-// ser o que a loja mostra enquanto a resposta do servidor não chegou, ou
-// se ela não chegar. Uma vitrine em branco por meio segundo a cada visita
-// seria pior que mostrar o catálogo conhecido e atualizá-lo em seguida.
+// Campo de conteúdo vazio = o componente usa o original do layout (as
+// imagens em public/assets). Assim o site nunca fica com buraco.
 const CatalogContext = createContext(null);
 
-// O banco fala em centavos e nomes de coluna; o resto do site já fala
-// `priceValue`, `title`, `img`. Traduzir aqui, num lugar só, evitou
-// reescrever seis componentes — e mantém a porta aberta pra trocar o
-// backend sem tocar na vitrine.
-function daLinha(p, variantes) {
-  const minhas = variantes.filter((v) => v.produto_slug === p.slug && v.ativo);
-  const precoVigente = p.preco_promocional_centavos ?? p.preco_centavos;
-
-  return {
-    slug: p.slug,
-    title: p.titulo,
-    category: p.categoria,
-    priceValue: precoVigente / 100,
-    price: (precoVigente / 100).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }),
-    // preço cheio só existe quando há promoção: é o "de" riscado
-    priceFull:
-      p.preco_promocional_centavos != null
-        ? (p.preco_centavos / 100).toLocaleString("pt-BR", {
-            style: "currency",
-            currency: "BRL",
-          })
-        : null,
-    img: p.img,
-    description: p.descricao,
-    destaque: p.destaque,
-    confira: p.confira,
-    // As opções da página de produto saem das combinações que existem de
-    // verdade no estoque. Antes eram listas fixas no arquivo, e nada
-    // impedia a página de oferecer um tamanho que a loja não tinha.
-    materials: [...new Set(minhas.map((v) => v.material).filter(Boolean))],
-    sizes: [...new Set(minhas.map((v) => v.tamanho).filter(Boolean))],
-    estoque: minhas.reduce((s, v) => s + v.estoque, 0),
-    variantes: minhas,
-  };
-}
-
 export function CatalogProvider({ children }) {
-  const [produtos, setProdutos] = useState(PRODUTOS_EMBUTIDOS);
-  const [doBanco, setDoBanco] = useState(false);
+  const [produtos, setProdutos] = useState([]);
+  const [carregado, setCarregado] = useState(false);
+  const [site, setSite] = useState({});
+  const [depoimentos, setDepoimentos] = useState(null);
 
   useEffect(() => {
+    if (!shopifyConfigurado()) {
+      setCarregado(true);
+      setDepoimentos([]);
+      return;
+    }
     let vivo = true;
-    (async () => {
-      const [{ data: ps, error }, { data: vs }] = await Promise.all([
-        supabase.from("produtos").select("*").eq("ativo", true).order("ordem"),
-        supabase.from("variantes").select("*"),
-      ]);
-      // Erro de rede não pode apagar a vitrine: sem resposta, fica o que
-      // já estava na tela.
-      if (!vivo || error || !ps?.length) return;
-      setProdutos(ps.map((p) => daLinha(p, vs || [])));
-      setDoBanco(true);
-    })();
+    carregarCatalogo()
+      .then((ps) => vivo && setProdutos(ps))
+      .catch((e) => console.error("[catálogo]", e))
+      .finally(() => vivo && setCarregado(true));
+    carregarSite()
+      .then((r) => {
+        if (!vivo) return;
+        setSite(r.site);
+        setDepoimentos(r.depoimentos);
+      })
+      .catch((e) => {
+        console.error("[conteúdo do site]", e);
+        if (vivo) setDepoimentos([]);
+      });
     return () => {
       vivo = false;
     };
@@ -84,9 +48,11 @@ export function CatalogProvider({ children }) {
   const valor = useMemo(
     () => ({
       produtos,
-      // `doBanco` distingue "ainda mostrando o embutido" de "já é o
-      // catálogo real" — quem precisar decidir se espera, decide.
-      doBanco,
+      carregado,
+      // compat: componentes antigos perguntavam `doBanco`
+      doBanco: carregado,
+      site,
+      depoimentos,
       buscarPorSlug: (slug) => produtos.find((p) => p.slug === slug),
       buscarColecao: (slug) => {
         const c = COLLECTIONS[slug];
@@ -94,27 +60,33 @@ export function CatalogProvider({ children }) {
         return {
           ...c,
           slug,
+          // categoria = "Tipo de produto" na Shopify; a tag com o slug da
+          // coleção também coloca a peça lá (ex.: tag "g-customizadas")
           products: c.category
-            ? produtos.filter((p) => p.category === c.category)
+            ? produtos.filter((p) => p.category === c.category || p.tags.includes(slug))
             : produtos,
         };
       },
+      // tags "destaque" / "confira" no produto (Shopify ou painel)
       destaques: produtos.filter((p) => p.destaque),
-      // Curadoria própria do "Confira também" — separada de `destaque`
-      // porque as duas seções dividem a mesma home e marcar uma peça nas
-      // duas a mostraria duas vezes na mesma rolagem.
       confiras: produtos.filter((p) => p.confira),
     }),
-    [produtos, doBanco]
+    [produtos, carregado, site, depoimentos]
   );
 
-  return (
-    <CatalogContext.Provider value={valor}>{children}</CatalogContext.Provider>
-  );
+  return <CatalogContext.Provider value={valor}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {
   const ctx = useContext(CatalogContext);
   if (!ctx) throw new Error("useCatalog precisa estar dentro de <CatalogProvider>");
   return ctx;
+}
+
+// Atalho pros componentes de conteúdo: valor do site ou o padrão do layout.
+export function useSite(chave, padrao) {
+  const { site } = useCatalog();
+  const v = site[chave];
+  if (v == null || v === "" || (Array.isArray(v) && v.length === 0)) return padrao;
+  return v;
 }

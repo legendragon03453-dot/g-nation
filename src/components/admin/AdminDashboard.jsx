@@ -1,93 +1,83 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "../../supabase";
-import { useAuth } from "../../AuthContext";
-import { brl } from "../../lib/br";
-import { StatusBadge } from "./StatusBadge";
+import { gql, brl, data, idNum } from "../../lib/admin";
+import { StatusPedido } from "./StatusBadge";
 import RoloScroll from "../RoloScroll";
 
-// DASHBOARD — node 27:545 do Figma: saudação, título grande, quatro
-// cartões de número e a tabela "PEDIDOS RECENTES" com o botão VER TUDO.
-//
-// Os números do Figma são de exemplo (14.280 BRL, 28 pedidos, 1.204
-// clientes). Aqui eles vêm do banco pela função `admin_metricas()` — uma
-// chamada só, porque a tela pede os quatro de uma vez e quatro consultas
-// separadas seriam quatro viagens pra montar um cabeçalho.
-//
-// Enquanto a loja não vendeu nada, os cartões mostram zero de verdade. Não
-// há número inventado pra "parecer cheio": um dashboard que mente é pior
-// que um dashboard vazio.
+// Visão geral — números lidos ao vivo da Shopify a cada abertura.
+const Q = `
+query Painel($desde: String!) {
+  recentes: orders(first: 8, sortKey: CREATED_AT, reverse: true) {
+    nodes {
+      id name createdAt cancelledAt displayFinancialStatus displayFulfillmentStatus
+      totalPriceSet { shopMoney { amount } }
+      customer { displayName }
+    }
+  }
+  periodo: orders(first: 250, query: $desde) {
+    nodes { createdAt cancelledAt displayFinancialStatus displayFulfillmentStatus totalPriceSet { shopMoney { amount } } }
+  }
+  aVender: productsCount(query: "status:active") { count }
+  rascunhos: productsCount(query: "status:draft") { count }
+  clientes: customersCount { count }
+  carrinhos: abandonedCheckoutsCount { count }
+  estoqueBaixo: productVariants(first: 50, query: "inventory_quantity:<=2 AND product_status:active") {
+    nodes { id }
+  }
+}`;
+
 export default function AdminDashboard() {
-  const { nome } = useAuth();
-  const [m, setM] = useState(null);
-  const [recentes, setRecentes] = useState([]);
+  const [d, setD] = useState(null);
   const [erro, setErro] = useState("");
 
   useEffect(() => {
-    let vivo = true;
-    (async () => {
-      const [{ data: metricas, error: e1 }, { data: pedidos, error: e2 }] =
-        await Promise.all([
-          supabase.rpc("admin_metricas"),
-          supabase
-            .from("pedidos")
-            .select("id, numero, status, total_centavos, criado_em, contato")
-            .order("criado_em", { ascending: false })
-            .limit(5),
-        ]);
-      if (!vivo) return;
-      if (e1 || e2) {
-        setErro("Não foi possível carregar os números agora.");
-        return;
-      }
-      setM(metricas);
-      setRecentes(pedidos || []);
-    })();
-    return () => {
-      vivo = false;
-    };
+    const ini = new Date();
+    ini.setDate(1);
+    ini.setMonth(ini.getMonth() - 1);
+    gql(Q, { desde: `created_at:>=${ini.toISOString().slice(0, 10)}` })
+      .then(setD)
+      .catch((e) => setErro(e.message));
   }, []);
 
-  // A variação vs. mês passado que aparece embaixo de cada número. Sem
-  // base de comparação (primeiro mês da loja) não existe "+0%" honesto —
-  // devolve nulo e o cartão simplesmente não mostra a linha.
-  function variacao(agora, antes) {
-    if (!antes) return null;
-    const pct = Math.round(((agora - antes) / antes) * 100);
-    return { pct, subiu: pct >= 0 };
+  let m = null;
+  if (d) {
+    const hoje = new Date().toDateString();
+    const agora = new Date();
+    const valido = d.periodo.nodes.filter((o) => !o.cancelledAt);
+    const valor = (o) => Number(o.totalPriceSet.shopMoney.amount);
+    const doMes = (o, delta) => {
+      const t = new Date(o.createdAt);
+      const ref = new Date(agora.getFullYear(), agora.getMonth() + delta, 1);
+      return t.getMonth() === ref.getMonth() && t.getFullYear() === ref.getFullYear();
+    };
+    m = {
+      hoje: valido.filter((o) => new Date(o.createdAt).toDateString() === hoje).reduce((s, o) => s + valor(o), 0),
+      mes: valido.filter((o) => doMes(o, 0)).reduce((s, o) => s + valor(o), 0),
+      mesPassado: valido.filter((o) => doMes(o, -1)).reduce((s, o) => s + valor(o), 0),
+      pedidosMes: valido.filter((o) => doMes(o, 0)).length,
+      aEnviar: valido.filter((o) => o.displayFulfillmentStatus === "UNFULFILLED" && o.displayFinancialStatus === "PAID").length,
+    };
   }
 
   const cartoes = m
     ? [
+        { rotulo: "Vendas hoje", valor: brl(m.hoje) },
         {
-          rotulo: "Vendas hoje",
-          valor: brl(m.vendas_hoje_centavos),
-          delta: null,
+          rotulo: "Receita do mês",
+          valor: brl(m.mes),
+          nota: m.mesPassado ? `mês passado: ${brl(m.mesPassado)}` : `${m.pedidosMes} pedidos`,
         },
-        {
-          rotulo: "Pedidos novos",
-          valor: String(m.pedidos_novos),
-          delta: variacao(m.pedidos_mes, m.pedidos_mes_passado),
-          nota: "aguardando pagamento",
-        },
-        {
-          rotulo: "Clientes ativos",
-          valor: String(m.clientes_ativos),
-          delta: variacao(m.clientes_ativos, m.clientes_mes_passado),
-          nota: "compraram nos últimos 90 dias",
-        },
-        {
-          rotulo: "Receita total",
-          valor: brl(m.receita_total_centavos),
-          delta: variacao(m.receita_mes_centavos, m.receita_mes_passado_centavos),
-        },
+        { rotulo: "Pagos a enviar", valor: String(m.aEnviar), nota: "pedidos esperando despacho", link: "/admin/pedidos" },
+        { rotulo: "Carrinhos abandonados", valor: String(d.carrinhos.count), nota: "checkouts não concluídos", link: "/admin/carrinhos" },
+        { rotulo: "Produtos à venda", valor: String(d.aVender.count), nota: `${d.rascunhos.count} em rascunho`, link: "/admin/produtos" },
+        { rotulo: "Clientes", valor: String(d.clientes.count), link: "/admin/clientes" },
       ]
     : [];
 
   return (
     <div className="adm__pagina">
       <header className="adm__cabeca">
-        <p className="adm__ola">Bem-vindo de volta, {nome.split(" ")[0]}.</p>
+        <p className="adm__ola">Ao vivo da Shopify</p>
         <h1 className="adm__titulo">Dashboard visão geral</h1>
       </header>
 
@@ -100,22 +90,12 @@ export default function AdminDashboard() {
               <p className="adm__card-rotulo">{c.rotulo}</p>
               <p className="adm__card-valor">{c.valor}</p>
               <p className="adm__card-pe">
-                {c.delta && (
-                  <span
-                    className={`adm__delta${c.delta.subiu ? "" : " is-queda"}`}
-                  >
-                    {c.delta.subiu ? "+" : ""}
-                    {c.delta.pct}%
-                  </span>
-                )}{" "}
                 <span className="adm__card-nota">
-                  {c.delta ? "vs mês passado" : c.nota || ""}
+                  {c.link ? <Link to={c.link}>{c.nota || "Ver"}</Link> : c.nota}
                 </span>
               </p>
             </article>
           ) : (
-            /* esqueleto: o cartão já ocupa o espaço final, então a grade
-               não "pula" quando os números chegam */
             <article className="adm__card is-carregando" key={i} aria-hidden="true">
               <span />
               <span />
@@ -124,11 +104,15 @@ export default function AdminDashboard() {
         )}
       </div>
 
-      {m?.estoque_baixo > 0 && (
+      {d && d.rascunhos.count > 0 && d.aVender.count === 0 && (
         <p className="adm__alerta">
-          {m.estoque_baixo === 1
-            ? "1 variação está com estoque baixo (2 peças ou menos)."
-            : `${m.estoque_baixo} variações estão com estoque baixo (2 peças ou menos).`}{" "}
+          Todos os {d.rascunhos.count} produtos estão em <strong>rascunho</strong> — o site não mostra
+          rascunho. Ajuste preço e estoque e ative em <Link to="/admin/produtos">Produtos</Link>.
+        </p>
+      )}
+      {d?.estoqueBaixo.nodes.length > 0 && (
+        <p className="adm__alerta">
+          {d.estoqueBaixo.nodes.length} variações à venda com estoque baixo (2 ou menos).{" "}
           <Link to="/admin/produtos">Ver produtos</Link>
         </p>
       )}
@@ -141,9 +125,9 @@ export default function AdminDashboard() {
           </Link>
         </div>
 
-        {recentes.length === 0 ? (
+        {!d ? null : d.recentes.nodes.length === 0 ? (
           <p className="adm__vazio-txt">
-            Nenhum pedido ainda. Quando a primeira compra entrar, ela aparece aqui.
+            Nenhum pedido ainda. Quando a primeira compra entrar (site ou Shopify), ela aparece aqui.
           </p>
         ) : (
           <RoloScroll className="adm__tabela-rolo">
@@ -158,18 +142,16 @@ export default function AdminDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {recentes.map((p) => (
+                {d.recentes.nodes.map((p) => (
                   <tr key={p.id}>
                     <td className="adm__cel-id">
-                      <Link to={`/admin/pedidos?pedido=${p.numero}`}>#{p.numero}</Link>
+                      <Link to={`/admin/pedidos/${idNum(p.id)}`}>{p.name}</Link>
                     </td>
-                    <td>{p.contato?.nome || "—"}</td>
-                    <td className="adm__cel-fraca">
-                      {new Date(p.criado_em).toLocaleDateString("pt-BR")}
-                    </td>
-                    <td className="adm__col-num">{brl(p.total_centavos)}</td>
+                    <td>{p.customer?.displayName || "—"}</td>
+                    <td className="adm__cel-fraca">{data(p.createdAt)}</td>
+                    <td className="adm__col-num">{brl(p.totalPriceSet.shopMoney.amount)}</td>
                     <td>
-                      <StatusBadge status={p.status} />
+                      <StatusPedido pedido={p} />
                     </td>
                   </tr>
                 ))}

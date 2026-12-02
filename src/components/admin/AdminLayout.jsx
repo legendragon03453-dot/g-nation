@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "../../AuthContext";
-import { supabase } from "../../supabase";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import Wordmark from "../Wordmark";
+import AuthShell from "../AuthShell";
+import { sessao, LOJA_ADMIN } from "../../lib/admin";
 import "./admin.css";
 
 // Casca do painel — node 27:545 do Figma ("painel-admin"): sidebar preta
@@ -17,9 +17,10 @@ const SECOES = [
   { para: "/admin", fim: true, rotulo: "Dashboard", icone: "grid" },
   { para: "/admin/produtos", rotulo: "Produtos", icone: "cubo" },
   { para: "/admin/pedidos", rotulo: "Pedidos", icone: "sacola" },
+  { para: "/admin/carrinhos", rotulo: "Carrinhos", icone: "carrinho" },
   { para: "/admin/clientes", rotulo: "Clientes", icone: "pessoas" },
   { para: "/admin/cupons", rotulo: "Cupons", icone: "porcento" },
-  { para: "/admin/depoimentos", rotulo: "Depoimentos", icone: "aspas" },
+  { para: "/admin/site", rotulo: "Site", icone: "imagem" },
   { para: "/admin/configuracoes", rotulo: "Configurações", icone: "engrenagem" },
 ];
 
@@ -79,6 +80,22 @@ function Icone({ nome }) {
           <circle cx="13.5" cy="13.5" r="2" />
         </svg>
       );
+    case "carrinho":
+      return (
+        <svg {...comum}>
+          <path d="M2.5 3.5h2l2 9.5h9l1.5-7H6" />
+          <circle cx="8" cy="16" r="1.25" />
+          <circle cx="14.5" cy="16" r="1.25" />
+        </svg>
+      );
+    case "imagem":
+      return (
+        <svg {...comum}>
+          <rect x="2.5" y="3.5" width="15" height="13" rx="1.5" />
+          <circle cx="7" cy="8" r="1.5" />
+          <path d="m3 15 4.5-4.5 3 3 2.5-2.5 4.5 4.5" />
+        </svg>
+      );
     case "aspas":
       return (
         <svg {...comum}>
@@ -95,59 +112,85 @@ function Icone({ nome }) {
   }
 }
 
-export default function AdminLayout() {
-  const { usuario, logado, carregando, nome, sair } = useAuth();
-  const [ehAdmin, setEhAdmin] = useState(null); // null = ainda perguntando
-  const { pathname } = useLocation();
+function Entrar({ onEntrou }) {
+  const [senha, setSenha] = useState("");
+  const [ver, setVer] = useState(false);
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  // Quem é admin está no banco, não na sessão. O JWT não carrega essa
-  // flag, então a tela precisa perguntar — e enquanto não sabe, não
-  // mostra nem o painel nem o "sem permissão".
-  //
-  // Isto é conveniência de navegação, NÃO a proteção: mesmo que alguém
-  // force `ehAdmin = true` no console, cada consulta desta área bate no
-  // RLS com `eh_admin()`, e as tabelas voltam vazias. O painel apareceria
-  // sem um dado sequer.
-  useEffect(() => {
-    if (!usuario) {
-      setEhAdmin(false);
-      return;
+  async function onSubmit(e) {
+    e.preventDefault();
+    if (!senha) return setErro("Digite a senha do painel.");
+    setErro("");
+    setEnviando(true);
+    try {
+      if (await sessao("entrar", senha)) onEntrou();
+    } catch (err) {
+      setErro(err.message);
+    } finally {
+      setEnviando(false);
     }
-    let vivo = true;
-    (async () => {
-      const { data } = await supabase
-        .from("perfis")
-        .select("admin")
-        .eq("id", usuario.id)
-        .maybeSingle();
-      if (vivo) setEhAdmin(!!data?.admin);
-    })();
-    return () => {
-      vivo = false;
-    };
-  }, [usuario]);
-
-  if (carregando || (logado && ehAdmin === null)) {
-    return <div className="adm adm--vazio">Carregando o painel…</div>;
   }
 
-  if (!logado) return <Navigate to="/login" replace state={{ de: pathname }} />;
-
-  // Resposta honesta e sem pista: quem não é da casa não precisa saber se
-  // a rota existe, nem o que teria dentro.
-  if (!ehAdmin) {
-    return (
-      <div className="adm adm--vazio">
-        <div className="adm__negado">
-          <h1>Área restrita</h1>
-          <p>Esta conta não tem acesso ao painel da loja.</p>
-          <Link className="adm__btn" to="/">
-            Voltar pra loja
-          </Link>
+  return (
+    <AuthShell subtitle="Painel da loja">
+      <form className="auth__form" onSubmit={onSubmit}>
+        <div className="auth__field">
+          <label className="auth__label" htmlFor="adm-senha">
+            Senha do painel
+          </label>
+          <div className="auth__input-wrap">
+            <input
+              id="adm-senha"
+              className="auth__input"
+              type={ver ? "text" : "password"}
+              autoComplete="current-password"
+              autoFocus
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+            />
+            <button
+              type="button"
+              className="auth__eye"
+              onClick={() => setVer((v) => !v)}
+              aria-label={ver ? "Esconder senha" : "Mostrar senha"}
+            >
+              <img src="/assets/login/icon-eye-off.svg" alt="" />
+            </button>
+          </div>
         </div>
-      </div>
-    );
+        {erro && <p className="auth__error">{erro}</p>}
+        <div className="auth__submit-block">
+          <button className="auth__submit" type="submit" disabled={enviando}>
+            {enviando ? "Entrando…" : "Entrar"}
+          </button>
+        </div>
+      </form>
+    </AuthShell>
+  );
+}
+
+export default function AdminLayout() {
+  // null = ainda perguntando ao servidor se o cookie de sessão vale
+  const [logado, setLogado] = useState(null);
+
+  useEffect(() => {
+    sessao("checar")
+      .then(setLogado)
+      .catch(() => setLogado(false));
+    // qualquer chamada que receber 401 derruba pra tela de senha
+    const cair = () => setLogado(false);
+    window.addEventListener("gn-admin-sair", cair);
+    return () => window.removeEventListener("gn-admin-sair", cair);
+  }, []);
+
+  async function sair() {
+    await sessao("sair").catch(() => {});
+    setLogado(false);
   }
+
+  if (logado === null) return <div className="adm adm--vazio">Carregando o painel…</div>;
+  if (!logado) return <Entrar onEntrou={() => setLogado(true)} />;
 
   return (
     <div className="adm">
@@ -178,11 +221,13 @@ export default function AdminLayout() {
 
         <div className="adm__eu">
           <span className="adm__eu-foto" aria-hidden="true">
-            {nome.slice(0, 1).toUpperCase()}
+            G
           </span>
           <span className="adm__eu-txt">
-            <strong>{nome}</strong>
-            <span>Administrador</span>
+            <strong>G-Nation</strong>
+            <a href={LOJA_ADMIN} target="_blank" rel="noreferrer">
+              Abrir na Shopify ↗
+            </a>
           </span>
           <button type="button" className="adm__sair" onClick={sair}>
             Sair

@@ -1171,3 +1171,328 @@
     font-size: 16px;
   }
 }
+
+/* ===================================================================
+   Painel Shopify (dez/2026) — peças novas das telas ligadas à Admin API
+   =================================================================== */
+.adm__contas {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 16px;
+}
+.adm__contas > dt,
+.adm__contas > dd {
+  padding: 5px 0;
+}
+.adm__contas > dd {
+  text-align: right;
+}
+.adm__cabeca--linha {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.adm__voltar {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: var(--adm-fraco);
+  text-decoration: none;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.adm__voltar:hover {
+  color: #fff;
+}
+.adm__badges {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.adm__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.adm__btn-perigo {
+  border-color: rgba(255, 0, 0, 0.45) !important;
+  color: #ff6b6b !important;
+}
+.adm__btn:disabled,
+.adm__btn-fino:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+.adm__ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.adm__painel {
+  background: var(--adm-carvao);
+  padding: 24px 26px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.adm__painel--destaque {
+  border-top: 2px solid var(--gn-red, #ff0000);
+}
+.adm__painel h3 {
+  margin: 8px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--adm-fraco);
+}
+.adm__painel .adm__form {
+  padding: 0;
+  margin: 0;
+  background: none;
+}
+.adm__detalhe-linha .adm__form {
+  margin: 0;
+}
+.adm__qtd {
+  width: 64px;
+  margin-left: auto;
+  padding: 8px;
+  background: var(--adm-preto);
+  border: 1px solid var(--adm-linha);
+  color: #fff;
+  font: inherit;
+}
+.adm__add-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm__add-item input,
+.adm__add-item select,
+.adm__inline-form input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--adm-preto);
+  border: 1px solid var(--adm-linha);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+.adm__add-item .adm__qtd {
+  flex: 0 0 64px;
+  margin: 0;
+}
+.adm__inline-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.adm__envio {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--adm-linha);
+}
+.adm__massa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: var(--adm-carvao-alto);
+  font-size: 13px;
+}
+.adm__prod {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.adm__prod img,
+.adm__prod .adm__foto-vazia {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  flex: none;
+  background: var(--adm-carvao-alto);
+}
+.adm__prod span {
+  display: flex;
+  flex-direction: column;
+}
+.adm__prod:hover strong {
+  color: var(--gn-red, #ff0000);
+}
+.adm__estoque--zero {
+  color: #ff6b6b;
+}
+.adm__galeria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.adm__galeria figure {
+  margin: 0;
+  width: 116px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.adm__galeria figure.is-capa img {
+  outline: 2px solid var(--gn-red, #ff0000);
+}
+.adm__galeria img,
+.adm__galeria .adm__foto-vazia {
+  width: 116px;
+  height: 116px;
+  object-fit: cover;
+  background: var(--adm-carvao-alto);
+  display: block;
+}
+.adm__galeria figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--adm-fraco);
+}
+.adm__galeria figcaption button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--adm-fraco);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.adm__galeria figcaption button:hover {
+  color: #fff;
+}
+.adm__galeria-add {
+  width: 116px;
+  height: 116px;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.adm__galeria-add:hover {
+  border-color: var(--gn-red, #ff0000);
+}
+.adm__variantes-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.adm__var {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--adm-linha);
+}
+.adm__var > strong {
+  flex: 1 0 100%;
+  font-size: 13px;
+}
+.adm__var label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--adm-fraco);
+}
+.adm__var label input:not([type="checkbox"]) {
+  width: 96px;
+  padding: 8px;
+  background: var(--adm-preto);
+  border: 1px solid var(--adm-linha);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.adm__var .adm__check {
+  flex-direction: row;
+  align-items: center;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.adm__var .adm__x {
+  margin-left: auto;
+}
+.adm__var--nova {
+  margin-top: 12px;
+  border-style: dashed;
+}
+.adm__depos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.adm__depos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--adm-linha);
+  font-size: 13px;
+}
+.adm__depos p {
+  margin: 6px 0;
+  color: rgba(255, 255, 255, 0.85);
+}
+.adm__atalhos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.adm__atalhos a {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--adm-linha);
+  color: #fff;
+  text-decoration: none;
+  font-size: 13px;
+}
+.adm__atalhos a:hover {
+  color: var(--gn-red, #ff0000);
+}
+.adm__eu-txt a {
+  font-size: 11px;
+  color: var(--adm-fraco);
+  text-decoration: none;
+}
+.adm__eu-txt a:hover {
+  color: #fff;
+}
+@media (max-width: 900px) {
+  .adm__ficha {
+    grid-template-columns: 1fr;
+  }
+  .adm__painel {
+    padding: 18px 16px;
+  }
+}

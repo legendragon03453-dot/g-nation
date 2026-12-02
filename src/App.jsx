@@ -10,12 +10,8 @@ import OutrosProdutos from "./components/OutrosProdutos";
 import Footer from "./components/Footer";
 import ProductPage from "./components/ProductPage";
 import CollectionPage from "./components/CollectionPage";
-import LoginPage from "./components/LoginPage";
-import RegisterPage from "./components/RegisterPage";
-import AccountPage from "./components/AccountPage";
 import NotFoundPage from "./components/NotFoundPage";
 import CheckoutPage from "./components/CheckoutPage";
-import OrderPage from "./components/OrderPage";
 import CartDrawer from "./components/CartDrawer";
 import AdminLayout from "./components/admin/AdminLayout";
 import AdminDashboard from "./components/admin/AdminDashboard";
@@ -23,10 +19,11 @@ import AdminPedidos from "./components/admin/AdminPedidos";
 import AdminProdutos from "./components/admin/AdminProdutos";
 import AdminClientes from "./components/admin/AdminClientes";
 import AdminCupons from "./components/admin/AdminCupons";
-import AdminDepoimentos from "./components/admin/AdminDepoimentos";
+import AdminCarrinhos from "./components/admin/AdminCarrinhos";
+import AdminSite from "./components/admin/AdminSite";
 import AdminConfiguracoes from "./components/admin/AdminConfiguracoes";
+import { URL_CONTA } from "./lib/shopify";
 import { CartProvider } from "./CartContext";
-import { AuthProvider } from "./AuthContext";
 import { CatalogProvider } from "./CatalogContext";
 
 // Home enxuta, na ordem exata do frame HOME do Figma (27:39):
@@ -73,7 +70,14 @@ function CollectionPageRoute() {
 // entrada (login) ele só polui o canto. Único uso da rota aqui.
 // O painel também entra aqui: é ferramenta de trabalho, e música tocando
 // enquanto o dono despacha pedido é ruído, não atmosfera.
-const ROTAS_SEM_SOM = ["/login", "/criar-conta", "/admin"];
+const ROTAS_SEM_SOM = ["/admin", "/checkout"];
+
+// Conta de cliente = área de cliente da Shopify (pedidos, rastreio,
+// endereços). As rotas antigas do site levam pra lá.
+function IrParaConta() {
+  if (typeof window !== "undefined") window.location.replace(URL_CONTA);
+  return null;
+}
 
 function SiteSound() {
   const { pathname } = useLocation();
@@ -83,11 +87,8 @@ function SiteSound() {
 
 function App() {
   return (
-    // AuthProvider por fora do CartProvider: a sacola e o checkout
-    // precisam saber quem está logado, nunca o contrário.
-    <AuthProvider>
-    {/* Catálogo por fora da sacola: a sacola guarda peças que vieram do
-        catálogo, nunca o contrário. */}
+    // Catálogo por fora da sacola: a sacola guarda peças que vieram do
+    // catálogo, nunca o contrário.
     <CatalogProvider>
     <CartProvider>
       <RadarBackground />
@@ -97,15 +98,13 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/produto/:slug" element={<ProductPageRoute />} />
           <Route path="/colecao/:slug" element={<CollectionPageRoute />} />
-          {/* Telas de conta (node 27:368): entrada, sem navbar/footer —
-              o cartão é o conteúdo inteiro e elas têm o próprio "voltar".
-              As duas usam a mesma casca (AuthShell). */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/criar-conta" element={<RegisterPage />} />
-          {/* protegida: redireciona pro login guardando o destino */}
-          <Route path="/conta" element={<AccountPage />} />
+          {/* Conta de cliente e pedidos: área da Shopify */}
+          <Route path="/login" element={<IrParaConta />} />
+          <Route path="/criar-conta" element={<IrParaConta />} />
+          <Route path="/conta" element={<IrParaConta />} />
+          <Route path="/pedido/:id" element={<IrParaConta />} />
+          {/* ponte pro checkout da Shopify */}
           <Route path="/checkout" element={<CheckoutPage />} />
-          <Route path="/pedido/:id" element={<OrderPage />} />
 
           {/* PAINEL DA LOJA (Figma 27:545). Rotas aninhadas: a sidebar
               vive no AdminLayout e cada seção tem URL própria — assim o
@@ -119,7 +118,10 @@ function App() {
             <Route path="produtos" element={<AdminProdutos />} />
             <Route path="clientes" element={<AdminClientes />} />
             <Route path="cupons" element={<AdminCupons />} />
-            <Route path="depoimentos" element={<AdminDepoimentos />} />
+            <Route path="pedidos/:id" element={<AdminPedidos />} />
+            <Route path="produtos/:id" element={<AdminProdutos />} />
+            <Route path="carrinhos" element={<AdminCarrinhos />} />
+            <Route path="site" element={<AdminSite />} />
             <Route path="configuracoes" element={<AdminConfiguracoes />} />
           </Route>
 
@@ -132,7 +134,6 @@ function App() {
       <CartDrawer />
     </CartProvider>
     </CatalogProvider>
-    </AuthProvider>
   );
 }
 

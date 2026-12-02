@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { criarCheckout } from "./lib/shopify";
 
 // Estado da sacola. Fica num contexto porque três lugares distantes
 // precisam dele ao mesmo tempo: o ícone da navbar (contador + abrir), a
@@ -11,7 +12,7 @@ const CartContext = createContext(null);
 //
 // localStorage e não sessionStorage pela mesma razão da sessão do login:
 // quem escolhe uma peça hoje à noite espera encontrá-la amanhã de manhã.
-const CHAVE = "gnation:sacola:v1";
+const CHAVE = "gnation:sacola:v2"; // v2: linhas guardam a variante da Shopify
 
 // A versão está na chave de propósito. Se o formato da linha mudar, a
 // chave muda junto e a sacola velha é ignorada em vez de quebrar a tela
@@ -24,7 +25,7 @@ function lerSalvo() {
     if (!Array.isArray(dados)) return [];
     // Só o que tem o mínimo pra virar pedido. Lixo no storage (editado à
     // mão, sobra de versão antiga) é descartado em silêncio.
-    return dados.filter((i) => i && i.id && i.slug && i.qtd > 0);
+    return dados.filter((i) => i && i.id && i.slug && i.variantId && i.qtd > 0);
   } catch {
     // storage cheio, JSON corrompido, modo privativo do Safari — nada
     // disso pode derrubar a loja inteira. Sem sacola é melhor que tela
@@ -33,13 +34,8 @@ function lerSalvo() {
   }
 }
 
-// Cada linha da sacola é uma COMBINAÇÃO, não um produto: a mesma peça em
-// materiais ou tamanhos diferentes são linhas separadas, como numa loja
-// de verdade. A chave carrega as três coisas.
-function linhaId(slug, material, tamanho) {
-  return [slug, material, tamanho].filter(Boolean).join("|");
-}
-
+// Cada linha da sacola é uma VARIANTE da Shopify (a combinação exata de
+// cor/tamanho/pedra). O id da variante é a chave da linha.
 export function CartProvider({ children }) {
   // função no useState (lazy): lê o storage UMA vez, na montagem, em vez
   // de a cada render
@@ -62,8 +58,10 @@ export function CartProvider({ children }) {
 
   // Adiciona e ABRE a gaveta: sem isso a pessoa clica em "adicionar" e
   // nada visível acontece — o clássico "será que foi?".
-  const adicionar = useCallback((produto, { material, tamanho, qtd = 1 } = {}) => {
-    const id = linhaId(produto.slug, material, tamanho);
+  const adicionar = useCallback((produto, variante, { qtd = 1, abrir: abre = true } = {}) => {
+    if (!variante) return;
+    const id = variante.id;
+    const rotulo = Object.values(variante.opcoes || {}).join(" · ");
     setItens((atual) => {
       const existente = atual.find((i) => i.id === id);
       if (existente) {
@@ -73,18 +71,20 @@ export function CartProvider({ children }) {
         ...atual,
         {
           id,
+          variantId: variante.id,
           slug: produto.slug,
           title: produto.title,
-          price: produto.price,
-          priceValue: produto.priceValue,
-          img: produto.img,
-          material,
-          tamanho,
+          priceValue: variante.preco,
+          img: variante.img || produto.img,
+          // a gaveta mostra "material · tamanho"; aqui vira a descrição
+          // da variante inteira (ex.: "Prata · Rosa")
+          material: rotulo && rotulo !== "Default Title" ? rotulo : "",
+          tamanho: "",
           qtd,
         },
       ];
     });
-    setAberta(true);
+    if (abre) setAberta(true);
   }, []);
 
   const remover = useCallback((id) => {
@@ -108,6 +108,10 @@ export function CartProvider({ children }) {
     setAberta(false);
   }, []);
 
+  // Fecha a compra no checkout da Shopify: monta o carrinho lá com as
+  // variantes e devolve a URL. Pagamento, frete e cupom acontecem lá.
+  const finalizar = useCallback(() => criarCheckout(itens), [itens]);
+
   const valor = useMemo(() => {
     const totalItens = itens.reduce((s, i) => s + i.qtd, 0);
     const subtotal = itens.reduce((s, i) => s + i.priceValue * i.qtd, 0);
@@ -122,8 +126,9 @@ export function CartProvider({ children }) {
       remover,
       mudarQtd,
       limpar,
+      finalizar,
     };
-  }, [itens, aberta, abrir, fechar, adicionar, remover, mudarQtd, limpar]);
+  }, [itens, aberta, abrir, fechar, adicionar, remover, mudarQtd, limpar, finalizar]);
 
   return <CartContext.Provider value={valor}>{children}</CartContext.Provider>;
 }

@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Fita from "./Fita";
-import { supabase } from "../supabase";
+import { useCatalog } from "../CatalogContext";
 import "./Depoimentos.css";
 
 // PROVA SOCIAL — node 27:103 do Figma: fundo #fff6f6, título centralizado,
@@ -70,23 +69,9 @@ function Card({ d, i }) {
 }
 
 export default function Depoimentos() {
-  const [lista, setLista] = useState(null); // null = ainda carregando
-
-  useEffect(() => {
-    let vivo = true;
-    (async () => {
-      const { data } = await supabase
-        .from("depoimentos")
-        .select("id, nome, origem, texto, nota")
-        .eq("publicado", true)
-        .order("ordem")
-        .limit(8);
-      if (vivo) setLista(data || []);
-    })();
-    return () => {
-      vivo = false;
-    };
-  }, []);
+  // Depoimentos = metaobjects "gnation_depoimento" ATIVOS na Shopify
+  // (painel /admin → Site, ou Conteúdo → Metaobjetos na Shopify).
+  const { depoimentos: lista } = useCatalog();
 
   // Sem depoimento real, a seção não existe. Enquanto carrega (null)
   // também não renderiza nada, pra não piscar um bloco vazio que sabe que

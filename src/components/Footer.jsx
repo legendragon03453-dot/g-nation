@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import Wordmark from "./Wordmark";
 import "./Footer.css";
+import { useSite } from "../CatalogContext";
 
 // Porte fiel do node 27:196 "footer-g-nation" da HOME do Figma
 // (TXte9vygIeSP76UVjnbwLT), via get_design_context + download_assets:
@@ -11,6 +12,14 @@ import "./Footer.css";
 // O footer que estava no projeto (About/Works, Juiz de Fora, TikTok,
 // "2026 © G-Nation") não existia no arquivo — foi substituído por este.
 export default function Footer() {
+  const sobre = useSite(
+    "sobre_marca",
+    "Marca de joias e acessórios de streetwear premium. Cultura de rua com acabamento de luxo. Curadoria fechada, peças com presença, preço que filtra."
+  );
+  const instagram = useSite("instagram_url", "https://instagram.com/gnation");
+  const whatsapp = useSite("whatsapp", "5532988887777");
+  const email = useSite("email_contato", "contato@gnation.com.br");
+  const horario = useSite("horario", "Seg - Sex: 09h às 18h");
   return (
     <footer className="footer">
       <div className="footer__accent" />
@@ -19,10 +28,7 @@ export default function Footer() {
         <div className="footer__brand">
           <div className="footer__logo-wrap">
             <p className="footer__wordmark"><Wordmark flat /></p>
-            <p className="footer__tagline">
-              Marca de joias e acessórios de streetwear premium. Cultura de rua com
-              acabamento de luxo. Curadoria fechada, peças com presença, preço que filtra.
-            </p>
+            <p className="footer__tagline">{sobre}</p>
           </div>
           <div className="footer__socials">
             <p className="footer__col-title">Siga a cultura</p>
@@ -41,7 +47,7 @@ export default function Footer() {
             <div className="footer__social-row">
               <a
                 className="footer__social"
-                href="https://instagram.com/gnation"
+                href={instagram}
                 target="_blank"
                 rel="noopener"
               >
@@ -50,7 +56,7 @@ export default function Footer() {
               </a>
               <a
                 className="footer__social"
-                href="https://wa.me/5532988887777"
+                href={`https://wa.me/${String(whatsapp).replace(/\D/g, "")}`}
                 target="_blank"
                 rel="noopener"
               >
@@ -76,11 +82,11 @@ export default function Footer() {
           <div className="footer__info">
             <div className="footer__info-block">
               <p className="footer__info-label">Email</p>
-              <p className="footer__info-value">contato@gnation.com.br</p>
+              <p className="footer__info-value">{email}</p>
             </div>
             <div className="footer__info-block">
               <p className="footer__info-label">Horário</p>
-              <p className="footer__info-value">Seg - Sex: 09h às 18h</p>
+              <p className="footer__info-value">{horario}</p>
             </div>
             <div className="footer__info-block">
               <p className="footer__info-label">Pagamento</p>

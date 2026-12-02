@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCart, brl } from "../CartContext";
-import { useAuth } from "../AuthContext";
 import { brandG } from "./LogoG";
 import "./CartDrawer.css";
 import { fotoProduto } from "../lib/img";
@@ -14,7 +13,6 @@ const EASE = [0.16, 1, 0.3, 1];
 // exatamente onde ela estava, sem recarregar a vitrine.
 export default function CartDrawer() {
   const { itens, totalItens, subtotal, aberta, fechar, remover, mudarQtd } = useCart();
-  const { logado } = useAuth();
   const navigate = useNavigate();
 
   // Esc fecha, e o body para de rolar enquanto a gaveta está aberta —
@@ -153,21 +151,18 @@ export default function CartDrawer() {
                     <span className="cart__total-label">Subtotal</span>
                     <span className="cart__total-value">{brl(subtotal)}</span>
                   </div>
-                  <p className="cart__note">Frete grátis para todo o Brasil.</p>
-                  {/* Compra só com conta (decisão do cliente). Quem não
-                      está logado vai pro login levando o destino junto,
-                      pra voltar pro checkout depois de entrar em vez de
-                      cair na home e ter que refazer o caminho. */}
+                  <p className="cart__note">Frete, cupom e pagamento (PIX ou cartão) no próximo passo.</p>
+                  {/* Checkout da Shopify: pagamento, frete e cupom lá.
+                      Login é opcional (a Shopify oferece no checkout). */}
                   <button
                     type="button"
                     className="cart__cta"
                     onClick={() => {
                       fechar();
-                      if (logado) navigate("/checkout");
-                      else navigate("/login", { state: { de: "/checkout" } });
+                      navigate("/checkout");
                     }}
                   >
-                    {logado ? "Finalizar compra" : "Entrar para finalizar"}
+                    Finalizar compra
                   </button>
                   <button type="button" className="cart__ghost" onClick={fechar}>
                     Continuar comprando
