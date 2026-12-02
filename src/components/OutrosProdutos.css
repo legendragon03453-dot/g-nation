@@ -27,7 +27,7 @@
 .outros-produtos__title {
   display: flex;
   align-items: center;
-  padding: 60px 48px;
+  padding: 40px 32px;
   border-right: 2px solid rgb(228, 228, 231);
 }
 
@@ -37,7 +37,7 @@
   --tw-stroke: var(--tw-stroke-light);
   font-family: var(--font-mono);
   font-weight: 800;
-  font-size: 40px;
+  font-size: 26px;
   line-height: 1.15;
   text-transform: uppercase;
   color: #fff;
@@ -78,7 +78,7 @@
   }
 
   .outros-produtos__title h2 {
-    font-size: 30px;
+    font-size: 22px;
   }
 
   /* No desktop "CONFIRA" e "TAMBÉM" empilham à esquerda de propósito

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useScroll, useTransform, useMotionValueEvent } from "framer-motion";
+import { motion } from "framer-motion";
 import "./Curtain.css";
 import ImageCrossfade from "./ImageCrossfade";
 import LogoG from "./LogoG";
@@ -35,31 +35,13 @@ const PREFERIDAS = [
   "anel-cruz-ice",
 ];
 
-// QUANTAS PEÇAS ESTA FAIXA COMPORTA — e por quê.
-//
-// TETO 6. A grade é de 3 colunas e vive DENTRO do pin da cortina: a
-// seção inteira precisa caber numa tela, senão o pin ganha scroll
-// interno e a rolagem trava no meio da animação. Duas fileiras de 3
-// (com a foto em min(20vh,210px)) é o que cabe. Uma terceira fileira
-// estoura.
-//
-// SEMPRE MÚLTIPLO DE 3. A malha desenha o fio vertical em toda célula
-// que não seja a 3ª da fileira; com 4 ou 5 peças a última fileira fica
-// pela metade e o retângulo da moldura abre um buraco. Então 6 peças, ou
-// 3 — nunca 4, 5, 7.
-//
-// Isso é limite de LAYOUT, não de catálogo: o dono pode marcar quantas
-// peças quiser como destaque no painel, que a home mostra as 6
-// primeiras. O aviso na tela de Produtos explica isso pra ele.
-// A contagem depende do LAYOUT, que muda com a tela:
-//   desktop → grade de 3 colunas, 2 fileiras = 6 peças
-//   celular → grade de 2 colunas, 2 fileiras = 4 peças
-// No celular, tentar encaixar 6 numa grade de 2 colunas dá 3 fileiras
-// dentro do pin: a seção não cabe na tela travada, as fotos comprimem e
-// cortam (foi o que o usuário viu). 4 (2×2) respira e mostra a peça
-// inteira. Sempre múltiplo do número de colunas, pra malha não abrir
-// buraco na última fileira.
-const CONFIG_DESKTOP = { cabem: 6, porFileira: 3 };
+// Quantas peças a faixa mostra: 2 fileiras cheias da grade.
+//   desktop → 4 colunas × 2 = 8 peças
+//   celular → 2 colunas × 2 = 4 peças
+// Sempre múltiplo do número de colunas, pra malha não abrir buraco na
+// última fileira. O dono pode marcar quantas quiser como destaque no
+// painel; a home mostra as primeiras.
+const CONFIG_DESKTOP = { cabem: 8, porFileira: 4 };
 const CONFIG_MOBILE = { cabem: 4, porFileira: 2 };
 
 // Media query reativa: recalcula quando a largura cruza o ponto do
@@ -109,169 +91,56 @@ function LancCard({ p, i }) {
   return <PecaCard p={p} i={i} className="curtain__lanc-card" />;
 }
 
-// Faithful port of the real Hero Section scroll effect (augiA20Il.js):
-// __framer__transformTrigger:"onScrollTarget", threshold 0.5, x target ±1000px.
-// As you scroll through the pin, the two photo halves split apart like
-// doors. Fiel ao Figma: o que fica revelado por trás NÃO é vazio — é a
-// seção "DESTAQUE DE LANÇAMENTO" (node 27:77), que entra em cena (fade +
-// leve subida) na segunda metade do scroll do pin, depois que as fotos já
-// se abriram.
+// Categorias + Lançamentos, sem pin. Antes era uma cortina de 2.000px de
+// rolagem travada (as fotos abriam como portas e a grade surgia atrás);
+// agora são dois blocos normais: as duas categorias lado a lado e, logo
+// abaixo, a grade de lançamentos. Mesmo conteúdo, mesmo painel.
+const tagAnim = (delay = 0) => ({
+  initial: { opacity: 0, y: 20 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.4 },
+  transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1], delay },
+});
+
+function Categoria({ fotos, nome, href, cta, delay }) {
+  return (
+    <Link className="curtain__cat" to={href}>
+      <ImageCrossfade images={fotos} className="curtain__cat-img" />
+      <motion.span className="curtain__cat-tag" {...tagAnim(delay)}>
+        <span className="curtain__cat-label"><LogoG />{nome}</span>
+        <span className="curtain__cat-cta">{cta} <span aria-hidden="true">→</span></span>
+      </motion.span>
+    </Link>
+  );
+}
+
 export default function Curtain() {
   const fotosEsquerda = useSite("cortina_esquerda", LEFT_IMAGES);
   const fotosDireita = useSite("cortina_direita", RIGHT_IMAGES);
   const LANCAMENTOS = useLancamentos();
-  const curtainRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: curtainRef,
-    offset: ["start start", "end start"],
-  });
-
-  // Timing auditado com puppeteer (amostrando pinTop/opacity a cada 2% do
-  // scroll): com altura 3400px e slice-open em [0.16,0.36], o pin soltava
-  // em v≈0.71 (release = curtainHeight-pinHeight) mas tudo já estava
-  // parado/estático desde v=0.36 — 1190px de scroll morto (nada mudando
-  // na tela) só nesse trecho, mais 544px de preâmbulo parado no início.
-  // Mais da metade do scroll da seção era tempo morto. Reduzida a altura
-  // total (3400→2000) e redistribuído o timing pra sobrar só um respiro
-  // curto antes de abrir e um "dwell" curto depois de revelado, em vez de
-  // uma trava longa parada no meio do scroll.
-  // AS PORTAS ABREM NO EIXO EM QUE ELAS ESTÃO.
-  //
-  // O efeito é o do template: dois painéis de foto que se afastam como
-  // portas. No desktop eles ficam LADO A LADO e por isso saem em x, ±1000.
-  // No celular o CSS empilha os dois (flex-direction: column, ver o bloco
-  // de 900px), e o x continuava valendo: os painéis, agora deitados um
-  // sobre o outro, escorregavam para os lados e saíam de cena deixando a
-  // tela preta com duas tiras de foto grudadas nas bordas — medido em
-  // 390x844, uma tela inteira quase vazia no meio da transição, antes de
-  // os Lançamentos entrarem.
-  //
-  // Empilhado, a porta abre para CIMA e para BAIXO. É o mesmo gesto, no
-  // eixo em que as peças realmente estão, e não um efeito substituto.
-  const ehMobileCena = useEhMobile();
-  const saiA = useTransform(scrollYProgress, [0.09, 0.32], [0, -1000]);
-  const saiB = useTransform(scrollYProgress, [0.09, 0.32], [0, 1000]);
-  const abreA = ehMobileCena ? { y: saiA } : { x: saiA };
-  const abreB = ehMobileCena ? { y: saiB } : { x: saiB };
-
-  // O fade contínuo via useTransform (opacity) não estava atualizando neste
-  // projeto (framer-motion 12 + React 19) — o valor ficava travado no
-  // inicial mesmo com o scroll avançando, enquanto x/y funcionavam normal.
-  // Troquei por um estado booleano (dispara quando o scroll cruza o ponto
-  // logo depois da cortina abrir) + transição CSS, que é confiável.
-  //
-  // Reveal em 0.24, antes das fotos terminarem de sair (0.32) — janela de
-  // sobreposição de 0.08 (160px) pra transição CSS de 0.6s completar sem
-  // vão preto no meio.
-  // O 0.24 foi calibrado pra abertura HORIZONTAL: no desktop o vão entre
-  // as portas é uma faixa vertical estreita, e uns quadros de preto ali
-  // não pesam. Empilhado, o vão é uma faixa que atravessa a tela inteira,
-  // e o mesmo atraso deixava uma tela quase toda preta enquanto as portas
-  // se afastavam (visto em 390x844, y=5650). No celular o conteúdo entra
-  // logo depois de as portas começarem a andar (0.09), de modo que o que
-  // aparece no vão seja a seção, não o fundo.
-  const [lancRevealed, setLancRevealed] = useState(false);
-  useMotionValueEvent(scrollYProgress, "change", (v) => {
-    setLancRevealed(v >= (ehMobileCena ? 0.13 : 0.24));
-  });
 
   return (
-    <section className="curtain" id="lancamentos" ref={curtainRef}>
-      <div className="curtain__pin">
-        <div className="curtain__slices">
-          <motion.div className="curtain__slice" style={abreA}>
-            <ImageCrossfade images={fotosEsquerda} className="curtain__slice-inner" />
-            <motion.div
-              className="curtain__tag curtain__tag--left"
-              initial={{ opacity: 0, y: 32 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.4 }}
-              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <span className="curtain__tag-label"><LogoG />-Shop</span>
-              <motion.a
-                className="curtain__tag-cta"
-                href="/colecao/g-shop"
-                whileHover={{ scale: 1.04, y: -3 }}
-                whileTap={{ scale: 0.96 }}
-                transition={{ type: "spring", stiffness: 420, damping: 24 }}
-              >
-                <span>Ver peças</span>
-                <img className="curtain__tag-cta-icon" src="/assets/sections/arrow-right.svg" alt="" />
-              </motion.a>
-            </motion.div>
-          </motion.div>
+    <>
+      <section className="curtain__cats" aria-label="Categorias">
+        <Categoria fotos={fotosEsquerda} nome="-Shop" href="/colecao/g-shop" cta="Ver peças" delay={0} />
+        <Categoria fotos={fotosDireita} nome="-Customizadas" href="/colecao/g-customizadas" cta="Ver customizadas" delay={0.1} />
+      </section>
 
-          <motion.div className="curtain__slice" style={abreB}>
-            <ImageCrossfade images={fotosDireita} className="curtain__slice-inner" />
-            <motion.div
-              className="curtain__tag curtain__tag--right"
-              initial={{ opacity: 0, y: 32 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.4 }}
-              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-            >
-              <span className="curtain__tag-label"><LogoG />-Customizadas</span>
-              <motion.a
-                className="curtain__tag-cta"
-                href="/colecao/g-customizadas"
-                whileHover={{ scale: 1.04, y: -3 }}
-                whileTap={{ scale: 0.96 }}
-                transition={{ type: "spring", stiffness: 420, damping: 24 }}
-              >
-                <span>Ver customizadas</span>
-                <img className="curtain__tag-cta-icon" src="/assets/sections/arrow-right.svg" alt="" />
-              </motion.a>
-            </motion.div>
-          </motion.div>
-
-          <div className="curtain__white-under">
-            <div
-              className={`curtain__lancamentos${lancRevealed ? " is-visible" : ""}`}
-            >
-              {/* Porta o design real da seção "Featured Works" do template
-                  espelho (grateful-popup-643840.framer.app, WorksSection
-                  nodeId JQTMXIAPF): fundo preto sólido (backgroundColor
-                  rgb(0,0,0) confirmado no XML do Framer, sem textura),
-                  heading H2 grande + parágrafo centralizados, grid 2x2 de
-                  cards full-bleed (sem moldura branca), botão ghost pill
-                  "Secondary" embaixo — a mesma peça já usada nas tags
-                  G-Shop/G-Customizadas do Categoria. Fotos: a macro de pulseira já usada
-                  nesta seção (não as fotos de coquetel/carro/perfume/
-                  cadeira do template, que não fazem sentido pra joalheria). */}
-              <div className="curtain__lanc-head">
-                <h2>
-                  <span className="tw-solid">LANÇAMENTOS</span>
-                  <span className="tw-outline">PESO NOVO</span>
-                </h2>
-                <p>
-                  Cravação densa, banho reforçado, presença de vitrine.
-                </p>
-              </div>
-
-              <div className="curtain__lanc-grid">
-                {LANCAMENTOS.map((p, i) => (
-                  <LancCard p={p} i={i} key={p.title} />
-                ))}
-              </div>
-
-              {/* "Ver mais" apontava pra /projects, rota que nunca
-                  existiu — clicar dava tela branca. O destino real é a
-                  vitrine. */}
-              <motion.div
-                whileHover={{ scale: 1.04, y: -3 }}
-                whileTap={{ scale: 0.96 }}
-                transition={{ type: "spring", stiffness: 420, damping: 24 }}
-              >
-                <Link className="curtain__lanc-more" to="/colecao/g-shop">
-                  <span>Ver mais</span>
-                  <img className="curtain__lanc-more-icon" src="/assets/sections/arrow-right.svg" alt="" />
-                </Link>
-              </motion.div>
-            </div>
-          </div>
+      <section className="curtain__lancamentos" id="lancamentos">
+        <div className="curtain__lanc-head">
+          <h2>
+            LANÇAMENTOS <span className="curtain__lanc-sub">Peso novo</span>
+          </h2>
+          <Link className="curtain__lanc-more" to="/colecao/g-shop">
+            Ver tudo <span aria-hidden="true">→</span>
+          </Link>
         </div>
-      </div>
-    </section>
+        <div className="curtain__lanc-grid">
+          {LANCAMENTOS.map((p, i) => (
+            <LancCard p={p} i={i} key={p.slug} />
+          ))}
+        </div>
+      </section>
+    </>
   );
 }

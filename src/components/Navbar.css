@@ -85,12 +85,12 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 35px;
+  gap: 28px;
 }
 
 .navbar__links a {
   font-family: var(--font-nav);
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 400;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -118,7 +118,7 @@
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 2;
-  height: 66px;
+  height: 46px;
   display: flex;
   align-items: center;
 }
@@ -182,8 +182,8 @@
 }
 
 .navbar__icon {
-  width: 26px;
-  height: 26px;
+  width: 21px;
+  height: 21px;
   background: #fff;
   mask-size: contain;
   mask-repeat: no-repeat;
@@ -321,7 +321,7 @@
     display: block;
   }
 
-  .navbar__drop-btn {
+  .navbar .navbar__drop-btn {
     width: 100%;
     justify-content: space-between;
     padding: 16px 20px;
@@ -407,6 +407,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-family: var(--font-nav);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 
 .navbar__drop.is-aberta .navbar__drop-btn {

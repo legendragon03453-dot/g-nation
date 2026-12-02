@@ -20,7 +20,7 @@
   flex-direction: column;
   gap: 4px;
   width: 100%;
-  padding: 10px 16px;
+  padding: 12px;
   color: inherit;
   text-decoration: none;
 }
@@ -43,7 +43,6 @@
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
-  max-height: min(22vh, 220px);
   overflow: hidden;
   /* fundo levíssimo: o pouco de vazio que sobra numa foto de proporção
      diferente lê como moldura, não como buraco */
@@ -96,7 +95,7 @@
 .peca-card__title {
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 17px;
+  font-size: 13px;
   letter-spacing: 0.01em;
   text-transform: uppercase;
   color: #fff;
@@ -119,7 +118,7 @@
 
 .peca-card__price {
   font-family: var(--font-nav);
-  font-size: 13px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   color: rgba(255, 255, 255, 0.6);
 }

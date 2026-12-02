@@ -1,349 +1,164 @@
-.curtain {
-  /* z-index 2 + margin-top negativo = a Categoria SOBE POR CIMA do hero
-     (fase C): escorrega sobre o hero ainda pinado (z1), cobrindo o vídeo
-     como uma folha. O -100vh a puxa pra cima dos últimos 100vh do hero
-     (220vh) — casa com o fim do dwell. Só posicionamento; o conteúdo
-     (portas G-Shop/G-Customizadas) fica intacto. */
-  position: relative;
-  z-index: 2;
-  margin-top: -80vh;
-  width: 100%;
-  /* Reduzida de 3400px: era mais da metade de scroll morto (auditado —
-     ver comentário no Curtain.jsx). 2000px dá o mesmo efeito com um
-     "dwell" curto no fim em vez de uma trava longa parada. */
-  height: 2000px;
-  background: var(--zinc-200);
-}
-
-.curtain__pin {
-  position: sticky;
-  top: 90px;
-  width: 100%;
-  height: calc(100vh - 90px);
-  overflow: hidden;
-}
-
-.curtain__slices {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  z-index: 1;
-}
-
-.curtain__slice {
-  position: relative;
-  flex: 1;
-  height: 100%;
-  overflow: hidden;
-}
-
-.curtain__slice-inner {
-  height: 100%;
-}
-
-.curtain__white-under {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Categorias (2 fotos lado a lado) + grade de Lançamentos. Sem pin. */
+.curtain__cats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
   background: #000;
-  z-index: -1;
+}
+
+.curtain__cat {
+  position: relative;
+  display: block;
+  height: min(62vh, 560px);
   overflow: hidden;
+  color: #fff;
 }
 
-/* Porta o design real da seção "Featured Works" do template espelho
-   (grateful-popup-643840.framer.app, WorksSection nodeId JQTMXIAPF):
-   fundo preto sólido (rgb(0,0,0), confirmado no XML do Framer — sem
-   textura), heading + parágrafo centralizados, grid 2x2 de cards
-   full-bleed, CTA ghost pill embaixo. Revelado atrás das fotos quando a
-   cortina termina de abrir. */
-.curtain__lancamentos {
+.curtain__cat-img {
+  position: absolute;
+  inset: 0;
+}
+.curtain__cat-img img {
   width: 100%;
-  max-width: 1040px;
-  /* padding lateral maior pra grade não ficar grudada nas bordas (pedido);
-     vertical enxuto pra caber no pin sem scroll interno. */
-  padding: 14px 64px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  opacity: 0;
-  transform: translateY(40px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+@media (hover: hover) {
+  .curtain__cat:hover .curtain__cat-img img {
+    transform: scale(1.04);
+  }
 }
 
-.curtain__lancamentos.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+.curtain__cat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0) 55%);
+  pointer-events: none;
+}
+
+.curtain__cat-tag {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 26px;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.curtain__cat-label {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: clamp(20px, 2.4vw, 32px);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.curtain__cat-label .logo-g {
+  height: 1.6em;
+}
+
+.curtain__cat-cta {
+  flex: none;
+  background: #fff;
+  color: #0a0a0a;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+@media (hover: hover) {
+  .curtain__cat:hover .curtain__cat-cta {
+    background: var(--gn-red);
+    color: #fff;
+  }
+}
+
+/* ---------- Lançamentos ---------- */
+.curtain__lancamentos {
+  background: #000;
+  padding: 56px 48px 64px;
 }
 
 .curtain__lanc-head {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
 }
-
-/* HeadingTitle component, text style /H2: JetBrains Mono 700, uppercase.
-   Escalado pra baixo em relação ao original (72px) já que o container
-   também encolheu (max-width 1040px) — mantém a proporção com o grid. */
 .curtain__lanc-head h2 {
   font-family: var(--font-mono);
   font-weight: 800;
-  font-size: clamp(20px, 3vw, 32px);
-  line-height: 1.15;
+  font-size: clamp(20px, 2.2vw, 30px);
   letter-spacing: -0.01em;
-  text-transform: uppercase;
-  color: var(--zinc-200);
-}
-
-/* text style /Body: Poppins regular 16px, line-height 1.8 — copy enxuta
-   pra caber numa linha só e sobrar altura pra foto. */
-.curtain__lanc-head p {
-  max-width: 620px;
-  font-family: var(--font-body);
-  font-size: 13px;
-  line-height: 1.4;
-  color: rgba(228, 228, 231, 0.65);
-}
-
-/* Linhas divisórias: peça real do "Our Services" do template espelho
-   (grateful-popup-643840.framer.app) — conferido no DOM renderizado, cada
-   linha de serviço tem border-top de 2px, cor rgb(228,228,231) (zinc-200),
-   largura cheia. Aplicada aqui como grade (linha externa em cima + cruz no
-   meio) inspirada na estrutura do node 27:77 do Figma, mas com o traço
-   exato do template em vez das hairlines pretas que eu tinha usado antes. */
-/* Grade fechada como quadrado (pedido): borda 2px em TODA a volta +
-   as linhas internas (cruz) via border dos cards. */
-/* O VISUAL do card vive em PecaCard.css (compartilhado com a seção
-   "Confira também"). Aqui fica só a MALHA: a grade e os fios entre as
-   células. Antes o card era estilizado aqui, e por isso as duas seções
-   da home divergiram. */
-.curtain__lanc-grid {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0;
-  border: 2px solid rgb(228, 228, 231);
-}
-
-/* linha vertical interna: só entre colunas (não na última de cada linha) */
-.curtain__lanc-card:not(:nth-child(3n)) {
-  border-right: 2px solid rgb(228, 228, 231);
-}
-
-/* linha horizontal interna: entre a 1ª e a 2ª fileira */
-.curtain__lanc-card:nth-child(n + 4) {
-  border-top: 2px solid rgb(228, 228, 231);
-}
-
-/* Havia aqui um `.curtain__lanc-card:hover` SEM BLOCO, sobra de uma
-   edição abandonada. Não era enfeite: um seletor sem chaves não é
-   descartado pelo navegador, ele se junta ao seletor seguinte. O que o
-   CSS dizia de verdade era
-
-     .curtain__lanc-card:hover .curtain__lanc-more { ... }
-
-   e como o "Ver mais" não vive dentro de card nenhum, a regra INTEIRA do
-   botão (borda, raio 22, fundo, cor, caixa alta, tracking) nunca valia,
-   com ou sem hover. O que sobrava dele eram as duas regras soltas mais
-   abaixo, então o CTA da seção de Lançamentos aparecia como texto puro,
-   sem a pílula ghost que o desenho pede. Conferido por print em 390x844
-   antes e depois. */
-
-/* Botão "Secondary" do Framer (mesma peça do ieD7TFXTb.js já usada nas
-   tags G-Shop/G-Customizadas do Categoria): ghost, transparente em
-   repouso, pill 44px/radius 22px. Aqui em vez de solid porque o fundo já
-   é preto liso — não precisa de contraste extra pra ler. */
-.curtain__lanc-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 24px;
-  border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: transparent;
   color: #fff;
-  /* mesma voz de CTA do resto do site (ui 700, 0.04em) — a geometria
-     ghost desta posição (44px, raio 22) fica como estava. */
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+}
+.curtain__lanc-sub {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--tw-stroke-light);
   text-transform: uppercase;
-  cursor: pointer;
+  margin-left: 6px;
 }
 
-.curtain__lanc-more-icon {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-
-@media (max-width: 900px) {
-  /* respiro medido pra caber no pin: a seção vive numa tela travada, e
-     com 40px/32px o bloco passava 9px do topo (medido em 390x844). */
-  .curtain__lancamentos {
-    padding: 16px 18px;
-    gap: 14px;
-  }
-  .curtain__lanc-head {
-    gap: 6px;
-  }
-  .curtain__lanc-head h2 {
-    font-size: clamp(19px, 6.2vw, 28px);
-  }
-  .curtain__lanc-head p {
-    font-size: 12px;
-    line-height: 1.35;
-  }
-  .curtain__lanc-more {
-    height: 40px;
-    padding: 0 20px;
-    font-size: 12px;
-  }
-  /* Lançamentos em 2 COLUNAS (3 fileiras), nunca em coluna única: a
-     seção vive dentro de um pin — em 1 coluna as 6 peças não cabem na
-     tela travada e a grade rola por dentro, que é o defeito. A foto
-     encolhe pra caber as 3 fileiras no orçamento do pin. */
-  .curtain__lanc-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0;
-  }
-  
-  /* fio vertical: agora entre as 2 colunas */
-  .curtain__lanc-card:not(:nth-child(3n)) {
-    border-right: none;
-  }
-  .curtain__lanc-card:not(:nth-child(2n)) {
-    border-right: 2px solid rgb(228, 228, 231);
-  }
-  /* fio horizontal: a partir da 2ª fileira */
-  .curtain__lanc-card:nth-child(n + 4) {
-    border-top: none;
-  }
-  .curtain__lanc-card:nth-child(n + 3) {
-    border-top: 2px solid rgb(228, 228, 231);
-  }
-}
-
-/* Estas tags são a "CATEGORIA" do site (Figma node 27:64: dois painéis de
-   foto lado a lado, cada um com um título grande centralizado + CTA
-   sublinhado tipo "Explorar Mais"). Fiel a isso, precisam ler como o
-   nome da categoria — não como uma legenda de canto discreta. */
-.curtain__tag {
-  position: absolute;
-  bottom: 64px;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  text-align: center;
-  padding: 0 24px;
-}
-
-.curtain__tag-label {
-  font-family: var(--font-mono);
-  font-weight: 800;
-  font-size: clamp(28px, 3.4vw, 46px);
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  color: #fff;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7), 0 1px 4px rgba(0, 0, 0, 0.6);
-}
-
-/* CTA sempre visível e sólido em repouso — a interação real (escala +
-   leve subida) é feita via framer-motion (whileHover/whileTap no
-   componente), não CSS estático. */
-/* Botão de categoria maior (pedido): de 48px pra 64px de altura, texto
-   maior — agora leva pra /colecao/:slug de verdade. */
-.curtain__tag-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  height: 64px;
-  padding: 0 36px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #0a0a0a;
-  font-family: var(--font-ui);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  cursor: pointer;
-}
-
-.curtain__tag-cta-icon {
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
-
-@media (max-width: 900px) {
-  .curtain {
-    height: 1500px;
-    /* A CATEGORIA PARA DE SUBIR POR CIMA DO FILME NO CELULAR.
-       O `-80vh` faz a Categoria escorregar sobre o hero ainda pinado, e
-       no desktop o filme está num quadro 16:9 recuado: a folha sobe pelo
-       vão em volta e o gesto se lê. No celular o filme é full-bleed
-       (ver Hero.css, bloco de 860px), então a mesma folha sobe POR CIMA
-       da cena e corta a tela ao meio, com duas fotos sem relação uma
-       encostada na outra.
-       E não é só feio: o capítulo 3 monta card e CTA no rodapé do palco
-       (bottom 6vh). Medido em 390x844, a borda da Categoria alcança o
-       CTA em y=3933 e o card em y≈4130, enquanto o capítulo só termina
-       em y≈4645. Ou seja, por uns 600px de rolagem a peça "Trevo Gold" e
-       o "VER PEÇAS" ficavam VISÍVEIS e MORTOS ao mesmo tempo, cobertos
-       por uma folha que ninguém vê chegar.
-       Sem o negativo, o filme termina e só então a Categoria entra. */
-    margin-top: 0;
-  }
-  .curtain__pin {
-    top: 90px;
-    /* mesma régua do palco do hero: `vh` conta a tela com a barra do
-       navegador recolhida, e a categoria fecha em UMA tela — com `vh` o
-       CTA de baixo termina atrás da barra enquanto ela está à mostra */
-    height: calc(100vh - 90px);
-    height: calc(100dvh - 90px);
-  }
-  .curtain__slices {
-    flex-direction: column;
-  }
-  .curtain__tag {
-    bottom: 28px;
-    padding: 0 16px;
-    gap: 12px;
-  }
-  .curtain__tag-label {
-    font-size: 24px;
-  }
-  .curtain__tag-cta {
-    height: 52px;
-    padding: 0 24px;
-    font-size: 15px;
-  }
-}
-
-/* O botão "Ver mais" quebrava a seta pra linha de baixo no celular: o
-   texto e o ícone eram dois blocos independentes sem regra de linha, e em
-   390px não cabiam lado a lado. Vira flex que não quebra. */
 .curtain__lanc-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  padding-bottom: 2px;
   white-space: nowrap;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+@media (hover: hover) {
+  .curtain__lanc-more:hover {
+    color: #fff;
+    border-color: var(--gn-red);
+  }
 }
 
-.curtain__lanc-more-icon {
-  flex: none;
-  width: 14px;
-  height: auto;
+/* malha: fio de 1px entre as células, desenhado pelo gap */
+.curtain__lanc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.curtain__lanc-card {
+  background: #000;
+}
+
+@media (max-width: 900px) {
+  .curtain__cats {
+    grid-template-columns: 1fr;
+  }
+  .curtain__cat {
+    height: 52vh;
+    max-height: 420px;
+  }
+  .curtain__cat-tag {
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+  }
+  .curtain__lancamentos {
+    padding: 40px 16px 48px;
+  }
+  .curtain__lanc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

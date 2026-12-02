@@ -13,7 +13,7 @@
 
 .image-grid img {
   width: 100%;
-  height: 820px;
+  height: min(60vh, 520px);
   object-fit: cover;
   transition: transform 0.5s ease;
 }
@@ -58,7 +58,7 @@
    seção. Só a altura encolhe. */
 @media (max-width: 800px) {
   .image-grid img {
-    height: 340px;
+    height: 300px;
   }
   .image-grid__cta {
     opacity: 1;
@@ -70,7 +70,7 @@
 
 @media (max-width: 520px) {
   .image-grid img {
-    height: 240px;
+    height: 220px;
   }
   .image-grid__cta {
     bottom: 14px;

@@ -41,7 +41,7 @@
 
   /* altura da navbar global. Fica aqui porque o pin da cortina e o
      dimensionamento do hero dependem dela — mudar em um lugar só. */
-  --gn-navbar-h: 90px;
+  --gn-navbar-h: 68px;
   /* assinatura tipográfica do hero: linha sólida + linha só contorno */
   --tw-stroke-light: rgba(255, 255, 255, 0.85);
   --tw-stroke-dark: rgba(10, 10, 10, 0.8);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useCatalog, useSite } from "../CatalogContext";
@@ -58,6 +58,12 @@ export default function ProductPage() {
   const horario = useSite("horario", "Seg - Sex: 09h às 18h");
 
   const [escolha, setEscolha] = useState(() => selecaoInicial(product));
+  // Abrindo a peça direto pelo link, o catálogo ainda não chegou no
+  // primeiro render e a escolha nascia vazia — nenhuma variante batia e o
+  // botão ficava em "ESGOTADO". Preenche quando o produto aparecer.
+  useEffect(() => {
+    if (product && Object.keys(escolha).length === 0) setEscolha(selecaoInicial(product));
+  }, [product]); // eslint-disable-line react-hooks/exhaustive-deps
   const [fotoAtiva, setFotoAtiva] = useState(null);
   const { adicionar } = useCart();
 
