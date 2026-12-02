@@ -1,4 +1,5 @@
-import { Routes, Route, useParams, useLocation } from "react-router-dom";
+import { useLayoutEffect } from "react";
+import { Routes, Route, useParams, useLocation, useNavigationType } from "react-router-dom";
 import RadarBackground from "./components/RadarBackground";
 import SoundToggle from "./components/SoundToggle";
 import Navbar from "./components/Navbar";
@@ -79,6 +80,21 @@ function IrParaConta() {
   return null;
 }
 
+// Trocou de página → começa do topo. Sem isto o SPA mantinha a rolagem
+// da página anterior: clicar numa peça lá embaixo na home abria a página
+// do produto já rolada até o "Confira também". No "voltar" (POP) não
+// mexe, pra pessoa voltar onde estava; link com âncora (#secao) também
+// não.
+function TopoAoNavegar() {
+  const { pathname, hash } = useLocation();
+  const tipo = useNavigationType();
+  useLayoutEffect(() => {
+    if (tipo === "POP" || hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname, hash, tipo]);
+  return null;
+}
+
 function SiteSound() {
   const { pathname } = useLocation();
   const nua = ROTAS_SEM_SOM.some((r) => pathname.startsWith(r));
@@ -93,6 +109,7 @@ function App() {
     <CartProvider>
       <RadarBackground />
       <SiteSound />
+      <TopoAoNavegar />
       <div className="app-content">
         <Routes>
           <Route path="/" element={<Home />} />
