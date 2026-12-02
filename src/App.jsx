@@ -83,15 +83,33 @@ function IrParaConta() {
 // Trocou de página → começa do topo. Sem isto o SPA mantinha a rolagem
 // da página anterior: clicar numa peça lá embaixo na home abria a página
 // do produto já rolada até o "Confira também". No "voltar" (POP) não
-// mexe, pra pessoa voltar onde estava; link com âncora (#secao) também
-// não.
+// mexe, pra pessoa voltar onde estava. Link com âncora desce até a
+// seção.
 function TopoAoNavegar() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const tipo = useNavigationType();
   useLayoutEffect(() => {
-    if (tipo === "POP" || hash) return;
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [pathname, hash, tipo]);
+    if (tipo === "POP") return;
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      return;
+    }
+    // Link com âncora (#lancamentos, #contato): a seção pode ainda não
+    // existir no primeiro render (catálogo carregando), então tenta por
+    // até ~2s.
+    let tentativas = 0;
+    let t;
+    const ir = () => {
+      const el = document.getElementById(hash.slice(1));
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (tentativas++ < 20) {
+        t = setTimeout(ir, 100);
+      }
+    };
+    ir();
+    return () => clearTimeout(t);
+  }, [pathname, hash, key, tipo]);
   return null;
 }
 

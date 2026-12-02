@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useCatalog, useSite } from "../CatalogContext";
-import Wordmark from "./Wordmark";
 import Navbar from "./Navbar";
+import Footer from "./Footer";
 import { useCart } from "../CartContext";
 import "./ProductPage.css";
 import { fotoProduto } from "../lib/img";
@@ -50,12 +50,6 @@ export default function ProductPage() {
   const navigate = useNavigate();
   const freteTitulo = useSite("frete_titulo", "FRETE GRÁTIS PARA TODO BRASIL");
   const freteTexto = useSite("frete_texto", "Entrega expressa entre 2 e 5 dias úteis.");
-  const sobreMarca = useSite(
-    "sobre_marca",
-    "Marca de joias e acessórios de streetwear premium. Cultura de rua com acabamento de luxo. Curadoria fechada, peças com presença, preço que filtra."
-  );
-  const emailContato = useSite("email_contato", "contato@gnation.com.br");
-  const horario = useSite("horario", "Seg - Sex: 09h às 18h");
 
   const [escolha, setEscolha] = useState(() => selecaoInicial(product));
   // Abrindo a peça direto pelo link, o catálogo ainda não chegou no
@@ -277,49 +271,7 @@ export default function ProductPage() {
         </div>
       </div>
 
-      <footer className="pp__footer">
-        <div className="pp__footer-accent" />
-        <div className="pp__footer-main">
-          <div className="pp__footer-brand">
-            <h4><Wordmark flat /></h4>
-            <p>{sobreMarca}</p>
-            <div className="pp__footer-socials">
-              <span>SIGA A CULTURA</span>
-              <div className="pp__footer-social-icons">
-                <img src="/assets/produto/icon-social-1.svg" alt="Instagram" />
-                <img src="/assets/produto/icon-social-2.svg" alt="TikTok" />
-              </div>
-            </div>
-          </div>
-          <div className="pp__footer-links">
-            <span>NAVEGAÇÃO</span>
-            <Link to="/">Início</Link>
-            <Link to="/colecao/g-shop">Produtos</Link>
-            <a href="/#lancamentos">Lançamentos</a>
-            <a href="/#depoimentos">Depoimentos</a>
-            <Link to="/contato">Contato</Link>
-          </div>
-          <div className="pp__footer-contact">
-            <span>ATENDIMENTO</span>
-            <div>
-              <p className="pp__footer-contact-label">Email</p>
-              <p className="pp__footer-contact-value">{emailContato}</p>
-            </div>
-            <div>
-              <p className="pp__footer-contact-label">Horário</p>
-              <p className="pp__footer-contact-value">{horario}</p>
-            </div>
-          </div>
-        </div>
-        <div className="pp__footer-divider" />
-        <div className="pp__footer-bottom">
-          <p>© 2024 <Wordmark flat /> URBAN JEWELRY. TODOS OS DIREITOS RESERVADOS.</p>
-          <div className="pp__footer-legal">
-            <span>Políticas de Privacidade</span>
-            <span>Termos de Uso</span>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

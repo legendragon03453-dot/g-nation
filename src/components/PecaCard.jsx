@@ -26,7 +26,7 @@ export default function PecaCard({ p, i = 0, className = "" }) {
       className={`peca-card ${className}`.trim()}
       initial={{ opacity: 0, y: 26 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.4 }}
+      viewport={{ once: true, amount: 0.1 }}
       transition={{ duration: 0.55, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
     >
       {/* Link por dentro do motion.div: animar o próprio <a> fazia o

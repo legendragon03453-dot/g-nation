@@ -193,7 +193,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 48px;
+  /* folga à direita pro botão de som fixo não cobrir os links */
+  padding: 20px 120px 20px 48px;
   font-family: var(--font-inter);
   font-weight: 400;
   font-size: 12px;
@@ -229,13 +230,13 @@
     grid-column: 1 / -1;
   }
   .footer__wordmark {
-    font-size: 36px;
+    font-size: 24px;
   }
   .footer__bottom {
     flex-direction: column;
     gap: 12px;
     align-items: flex-start;
-    padding: 24px;
+    padding: 24px 24px 64px;
   }
   .footer__legal {
     flex-wrap: wrap;
@@ -248,7 +249,7 @@
     gap: 28px 18px;
   }
   .footer__wordmark {
-    font-size: 28px;
+    font-size: 22px;
   }
   /* a marca também vira grade: texto e redes lado a lado em vez de
      duas caixas empilhadas */
@@ -258,7 +259,7 @@
     gap: 20px;
   }
   .footer__bottom {
-    padding: 20px 16px;
+    padding: 20px 16px 64px;
   }
 }
 

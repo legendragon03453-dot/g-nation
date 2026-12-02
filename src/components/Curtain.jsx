@@ -60,7 +60,7 @@ function useEhMobile() {
   return ehMobile;
 }
 
-function useLancamentos() {
+export function useLancamentos() {
   const { produtos, destaques } = useCatalog();
   const ehMobile = useEhMobile();
   const { cabem, porFileira } = ehMobile ? CONFIG_MOBILE : CONFIG_DESKTOP;

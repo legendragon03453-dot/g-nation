@@ -213,7 +213,7 @@ export default function Navbar({ variant = "overlay" }) {
           </AnimatePresence>
         </div>
 
-        <Link to="/contato">CONTATO</Link>
+        <Link to={{ hash: "#contato" }}>CONTATO</Link>
       </div>
 
       <Link className="navbar__logo" to="/">

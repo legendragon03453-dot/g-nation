@@ -109,51 +109,66 @@
    (x calc()); portado como grid real com o mesmo resultado visual. */
 .cp__grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0;
-  padding: 83px 50px;
-  row-gap: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 40px 48px 48px;
+  background: #e4e4e7;
+  border: 1px solid #e4e4e7;
+}
+.cp__grid > * {
+  background: #fff;
 }
 
 .cp__card {
-  border: 2px solid #000;
-  height: 340px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-  background: #fff6f6;
-}
-
-.cp__card-title {
-  font-family: var(--font-opensauce);
-  font-weight: 600;
-  font-size: 16px;
+  gap: 6px;
+  height: 100%;
+  padding: 14px;
+  background: #fff;
   color: #000;
 }
 
+.cp__card-title {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: #000;
+  min-height: 2.4em;
+}
+
 .cp__card-photo {
-  width: 269px;
-  height: 276px;
+  width: 100%;
+  aspect-ratio: 1;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  margin-bottom: 6px;
 }
 
 .cp__card-photo img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  transition: transform 0.5s ease;
+}
+@media (hover: hover) {
+  .cp__card:hover .cp__card-photo img {
+    transform: scale(1.05);
+  }
 }
 
 .cp__card-price {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
   font-family: var(--font-opensauce);
-  font-weight: 300;
-  font-size: 20px;
-  color: #000;
+  font-size: 13px;
+  color: #52525b;
+}
+.cp__card-price-full {
+  font-size: 12px;
+  color: #a1a1aa;
 }
 
 .cp__empty {
@@ -175,14 +190,14 @@
 /* PAGINAÇÃO — 27:737: quadrados 48px, ativo preto/texto branco. */
 .cp__pagination {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   justify-content: center;
-  padding: 0 0 100px;
+  padding: 0 0 56px;
 }
 
 .cp__page {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border: 1px solid #000;
   background: transparent;
   font-family: var(--font-opensauce);
@@ -305,23 +320,8 @@
   /* Tablet: a vitrine continua em 3 colunas — cabe folgado e evita que
      a peça vire miniatura. */
   .cp__grid {
-    padding: 40px 24px;
-  }
-  .cp__card {
-    height: auto;
-    padding: 28px 14px;
-  }
-  .cp__card-photo {
-    width: 100%;
-    max-width: 269px;
-    height: auto;
-    aspect-ratio: 1;
-  }
-  .cp__card-title {
-    font-size: 18px;
-  }
-  .cp__card-price {
-    font-size: 15px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 32px 24px 40px;
   }
   /* Footer em GRADE, não em coluna: a marca ocupa a linha inteira e as
      duas listas de links ficam lado a lado. Em coluna única viravam três
@@ -349,20 +349,17 @@
    pra isso que serve uma vitrine. */
 @media (max-width: 700px) {
   .cp__grid {
-    grid-template-columns: repeat(2, 1fr);
-    padding: 28px 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 20px 16px 32px;
   }
   .cp__card {
-    border-width: 2px;
-    padding: 18px 10px;
-    gap: 6px;
+    padding: 10px;
   }
   .cp__card-title {
-    font-size: 14px;
-    line-height: 1.2;
+    font-size: 11.5px;
   }
   .cp__card-price {
-    font-size: 13px;
+    font-size: 12px;
   }
   /* filtros viram uma faixa que rola na horizontal, em vez de quebrar em
      três linhas e empurrar a vitrine pra fora da tela */

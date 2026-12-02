@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import Wordmark from "./Wordmark";
 import "./Footer.css";
-import { useSite } from "../CatalogContext";
+import { useCatalog, useSite } from "../CatalogContext";
 
 // Porte fiel do node 27:196 "footer-g-nation" da HOME do Figma
 // (TXte9vygIeSP76UVjnbwLT), via get_design_context + download_assets:
@@ -20,8 +20,10 @@ export default function Footer() {
   const whatsapp = useSite("whatsapp", "5532988887777");
   const email = useSite("email_contato", "contato@gnation.com.br");
   const horario = useSite("horario", "Seg - Sex: 09h às 18h");
+  const { depoimentos } = useCatalog();
+  const linkWhats = `https://wa.me/${String(whatsapp).replace(/\D/g, "")}`;
   return (
-    <footer className="footer">
+    <footer className="footer" id="contato">
       <div className="footer__accent" />
 
       <div className="footer__main">
@@ -56,7 +58,7 @@ export default function Footer() {
               </a>
               <a
                 className="footer__social"
-                href={`https://wa.me/${String(whatsapp).replace(/\D/g, "")}`}
+                href={linkWhats}
                 target="_blank"
                 rel="noopener"
               >
@@ -71,9 +73,9 @@ export default function Footer() {
           <div className="footer__links">
             <Link to="/">Início</Link>
             <Link to="/colecao/g-shop">Produtos</Link>
-            <a href="/#lancamentos">Lançamentos</a>
-            <a href="/#depoimentos">Depoimentos</a>
-            <Link to="/contato">Contato</Link>
+            <Link to="/#lancamentos">Lançamentos</Link>
+            {depoimentos?.length > 0 && <Link to="/#depoimentos">Depoimentos</Link>}
+            <a href={linkWhats} target="_blank" rel="noopener">Contato</a>
           </div>
         </div>
 
@@ -82,7 +84,7 @@ export default function Footer() {
           <div className="footer__info">
             <div className="footer__info-block">
               <p className="footer__info-label">Email</p>
-              <p className="footer__info-value">{email}</p>
+              <a className="footer__info-value" href={`mailto:${email}`}>{email}</a>
             </div>
             <div className="footer__info-block">
               <p className="footer__info-label">Horário</p>

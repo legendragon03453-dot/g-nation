@@ -51,6 +51,11 @@
   box-sizing: border-box;
 }
 
+/* âncoras (#lancamentos, #contato) param abaixo da navbar fixa */
+[id] {
+  scroll-margin-top: var(--gn-navbar-h);
+}
+
 /* Conteúdo acima da camada de fundo radar. O radar é fixed+z0 dentro do
    #root; um wrapper posicionado com z-index maior garante que TODO o
    conteúdo (inclusive seções de fundo static como o footer) pinte acima

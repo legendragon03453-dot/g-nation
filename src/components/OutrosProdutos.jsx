@@ -4,6 +4,7 @@ import { RevealTitle } from "./Reveal";
 import { useCatalog } from "../CatalogContext";
 import PecaCard from "./PecaCard";
 import { useLarguraAte } from "../lib/useLarguraAte";
+import { useLancamentos } from "./Curtain";
 
 // "CONFIRA TAMBÉM" — node 27:176 do Figma.
 //
@@ -53,7 +54,10 @@ export default function OutrosProdutos() {
   // Ordem: primeiro quem o dono marcou, depois o resto do catálogo pra
   // completar. Assim a seção nunca fica com a malha quebrada, mesmo que
   // ninguém tenha marcado nada no painel.
-  const vistos = new Set();
+  // As peças que já estão em Lançamentos, logo acima na home, não se
+  // repetem aqui.
+  const lancamentos = useLancamentos();
+  const vistos = new Set(lancamentos.map((p) => p.slug));
   const fila = [...confiras, ...produtos].filter((p) =>
     vistos.has(p.slug) ? false : vistos.add(p.slug)
   );

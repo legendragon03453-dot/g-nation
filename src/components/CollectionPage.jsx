@@ -2,15 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useCatalog } from "../CatalogContext";
-import LogoG, { brandG } from "./LogoG";
-import Wordmark from "./Wordmark";
+import { brandG } from "./LogoG";
 import Navbar from "./Navbar";
+import Footer from "./Footer";
 import FiltrosVitrine, { aplicarFiltros, faixasDe } from "./FiltrosVitrine";
 import "./CollectionPage.css";
 import { fotoProduto } from "../lib/img";
 
 // quantas peças por página da vitrine (grade 3 colunas → 2 fileiras)
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 24;
 
 // Porte fiel do node 27:670 "CATEGORIA — CORRENTES" do Figma
 // (TXte9vygIeSP76UVjnbwLT), via get_design_context + download_assets:
@@ -170,30 +170,24 @@ export default function CollectionPage() {
                  branco no lugar da grade. amount 0 revela assim que
                  qualquer pixel entra, inclusive quem já está na tela. */
               viewport={{ once: true, amount: 0 }}
-              transition={{ duration: 0.6, delay: (i % 3) * 0.12, ease: EASE }}
+              transition={{ duration: 0.5, delay: (i % 4) * 0.06, ease: EASE }}
             >
               {/* whileTap espelha o whileHover pro celular: no toque, o
                   card faz o MESMO movimento que faz no hover do desktop
                   (sobe e a foto amplia). No mobile não existe hover, então
                   o "as caixas se mexem" só acontece se ligar no tap. */}
-              <motion.div
-                whileHover={{ y: -8 }}
-                whileTap={{ y: -8 }}
-                transition={{ type: "spring", stiffness: 300, damping: 22 }}
-              >
+              <div className="cp__cell">
                 <Link className="cp__card" to={`/produto/${p.slug}`}>
+                  <div className="cp__card-photo">
+                    <img src={fotoProduto(p.img)} alt={p.title} loading="lazy" />
+                  </div>
                   <p className="cp__card-title">{p.title}</p>
-                  <motion.div
-                    className="cp__card-photo"
-                    whileHover={{ scale: 1.06 }}
-                    whileTap={{ scale: 1.06 }}
-                    transition={{ duration: 0.5, ease: EASE }}
-                  >
-                    <img src={fotoProduto(p.img)} alt={p.title} />
-                  </motion.div>
-                  <span className="cp__card-price">{p.price}</span>
+                  <span className="cp__card-price">
+                    {p.price}
+                    {p.priceFull && <s className="cp__card-price-full">{p.priceFull}</s>}
+                  </span>
                 </Link>
-              </motion.div>
+              </div>
             </motion.div>
           ))}
         </div>
@@ -219,40 +213,7 @@ export default function CollectionPage() {
         </div>
       )}
 
-      <footer className="cp__footer">
-        <div className="cp__footer-accent" />
-        <div className="cp__footer-main">
-          <div className="cp__footer-brand">
-            <p className="cp__footer-wordmark"><Wordmark flat /></p>
-            <p className="cp__footer-tagline">
-              Streetwear premium com alma urbana e acabamento de luxo. A joia que define sua
-              identidade na rua.
-            </p>
-          </div>
-          <div className="cp__footer-col">
-            <p className="cp__footer-col-title">NAVEGAÇÃO</p>
-            <Link to="/colecao/g-shop"><LogoG className="logo-g--flat" />-Shop</Link>
-            <Link to="/sobre">Manifesto</Link>
-            <Link to="/colecao/g-customizadas">Personalizadas</Link>
-            <Link to="/contato">Atendimento</Link>
-          </div>
-          <div className="cp__footer-col">
-            <p className="cp__footer-col-title">CATEGORIAS</p>
-            <Link to="/colecao/correntes">Correntes</Link>
-            <Link to="/colecao/aneis">Anéis</Link>
-            <Link to="/colecao/pulseiras">Braceletes</Link>
-            <Link to="/colecao/pingentes">Pingentes</Link>
-          </div>
-        </div>
-        <div className="cp__footer-divider" />
-        <div className="cp__footer-bottom">
-          <p>© 2024 <Wordmark flat /> URBAN JEWELRY. TODOS OS DIREITOS RESERVADOS.</p>
-          <div className="cp__footer-socials">
-            <img src="/assets/colecao/icon-instagram.svg" alt="Instagram" />
-            <img src="/assets/colecao/icon-circle-x.svg" alt="X" />
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
