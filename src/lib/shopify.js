@@ -7,6 +7,8 @@
 // O token do Storefront é PÚBLICO por design: só lê a vitrine e cria
 // carrinho. Nada de pedido, cliente ou edição passa por aqui — isso é a
 // Admin API, que só existe no servidor (api/admin/*).
+import { RECORTES } from "../data/recortes";
+
 const DOMINIO = import.meta.env.VITE_SHOPIFY_DOMAIN;
 const TOKEN = import.meta.env.VITE_SHOPIFY_STOREFRONT_TOKEN;
 const VERSAO = import.meta.env.VITE_SHOPIFY_API_VERSION || "2025-10";
@@ -59,6 +61,15 @@ query Produtos($c: String) {
   }
 }`;
 
+// Fotos de packshot vêm da Shopify com fundo branco, e o site é preto.
+// Quando existe a versão recortada (scripts/recortar-fundo.py), o site usa
+// ela; foto nova sem recorte cai na original da Shopify.
+function semFundo(url) {
+  if (!url) return url;
+  const nome = url.split("?")[0].split("/").pop().replace(/\.[^.]+$/, "");
+  return RECORTES.has(nome) ? `/assets/recortes/${nome}.webp` : url;
+}
+
 export const brl = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -73,7 +84,7 @@ function traduzir(p) {
     preco: Number(v.price.amount),
     precoCheio: v.compareAtPrice ? Number(v.compareAtPrice.amount) : null,
     opcoes: Object.fromEntries(v.selectedOptions.map((o) => [o.name, o.value])),
-    img: v.image?.url || null,
+    img: semFundo(v.image?.url) || null,
   }));
   // Opção "Title" com valor "Default Title" = produto sem variação.
   const opcoes = p.options
@@ -95,8 +106,8 @@ function traduzir(p) {
     priceValue: preco,
     price: brl(preco),
     priceFull: precoCheio ? brl(precoCheio) : null,
-    img: p.featuredImage?.url || variantes.find((v) => v.img)?.img || "",
-    imagens: p.images.nodes.map((i) => i.url),
+    img: semFundo(p.featuredImage?.url) || variantes.find((v) => v.img)?.img || "",
+    imagens: p.images.nodes.map((i) => semFundo(i.url)),
     description: p.description,
     disponivel: p.availableForSale,
     destaque: tags.includes("destaque"),

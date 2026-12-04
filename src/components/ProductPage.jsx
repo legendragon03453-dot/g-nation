@@ -7,6 +7,7 @@ import Footer from "./Footer";
 import { useCart } from "../CartContext";
 import "./ProductPage.css";
 import { fotoProduto } from "../lib/img";
+import PecaCard from "./PecaCard";
 import { brl } from "../lib/shopify";
 
 // Motion da página (framer-motion): foto entra com fade+scale suave, a
@@ -115,7 +116,13 @@ export default function ProductPage() {
   const precoCheio =
     variante?.precoCheio && variante.precoCheio > variante.preco ? brl(variante.precoCheio) : null;
 
-  const others = produtos.filter((p) => p.slug !== product.slug).slice(0, 3);
+  // Peças da mesma categoria primeiro; antes eram sempre as 3 primeiras do
+  // catálogo, então toda página sugeria as mesmas correntes.
+  const outrasPecas = produtos.filter((p) => p.slug !== product.slug && p.disponivel !== false);
+  const others = [
+    ...outrasPecas.filter((p) => p.category === product.category),
+    ...outrasPecas.filter((p) => p.category !== product.category),
+  ].slice(0, 4);
 
   return (
     <div className="pp">
@@ -242,31 +249,12 @@ export default function ProductPage() {
           viewport={{ once: true, amount: 0.5 }}
           transition={{ duration: 0.7, ease: EASE }}
         >
-          CONFIRA
-          <br />
-          TAMBÉM:
+          <span className="tw-solid">CONFIRA</span>
+          <span className="tw-outline">TAMBÉM</span>
         </motion.h2>
         <div className="pp__others-grid">
           {others.map((p, i) => (
-            <motion.div
-              key={p.slug}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ duration: 0.55, delay: i * 0.12, ease: EASE }}
-            >
-              <Link className="pp__others-card" to={`/produto/${p.slug}`}>
-                <p className="pp__others-card-title">{p.title}</p>
-                <motion.div
-                  className="pp__others-photo"
-                  whileHover={{ scale: 1.05 }}
-                  transition={{ duration: 0.45, ease: EASE }}
-                >
-                  <img src={fotoProduto(p.img)} alt={p.title} />
-                </motion.div>
-                <span className="pp__others-price">{p.price}</span>
-              </Link>
-            </motion.div>
+            <PecaCard key={p.slug} p={p} i={i} />
           ))}
         </div>
       </div>

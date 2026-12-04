@@ -2,8 +2,8 @@
    do Figma (frame 1920). Fundo da página #fff6f6 como no arquivo. */
 
 .cp {
-  background: #fff6f6;
-  color: #000;
+  background: #0a0a0a;
+  color: #fff;
 }
 
 .cp--empty-page {
@@ -69,7 +69,7 @@
   align-items: center;
   gap: 20px;
   padding: 40px 80px;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .cp__filters-label {
@@ -80,8 +80,8 @@
 }
 
 .cp__filter-pill {
-  background: #fff;
-  border: 1px solid #000;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 100px;
   padding: 12px 24px;
   /* mesma voz dos outros CTAs (ui 700, 0.04em); o pill branco de borda
@@ -91,7 +91,7 @@
   font-size: 14px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #000;
+  color: #fff;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -101,41 +101,45 @@
   font-family: var(--font-opensauce);
   font-weight: 300;
   font-size: 14px;
-  color: #666;
+  color: rgba(255, 255, 255, 0.5);
 }
 
 /* GRADE — 27:700: cards com borda preta 3px, 3 colunas, conteúdo
    centralizado (título + foto + preço). No Figma são posições absolutas
    (x calc()); portado como grid real com o mesmo resultado visual. */
+/* A malha é desenhada por cada célula (direita + baixo), não pelo fundo
+   do grid com gap: com o fundo, enquanto os cards ainda entram
+   (opacity 0) a vitrine aparecia como um bloco cinza. */
 .cp__grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  margin: 40px 48px 48px;
-  background: #e4e4e7;
-  border: 1px solid #e4e4e7;
+  margin: 48px 56px 56px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
 }
 .cp__grid > * {
-  background: #fff;
+  background: #0a0a0a;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .cp__card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   height: 100%;
-  padding: 14px;
-  background: #fff;
-  color: #000;
+  padding: 18px 18px 22px;
+  background: #0a0a0a;
+  color: #fff;
 }
 
 .cp__card-title {
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.2;
   text-transform: uppercase;
-  color: #000;
+  color: #fff;
   min-height: 2.4em;
 }
 
@@ -143,7 +147,9 @@
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+  /* mesmo foco de luz do card da home (PecaCard.css) */
+  background: radial-gradient(circle at 50% 45%, #1c1c1c 0%, #0d0d0d 62%, #080808 100%);
 }
 
 .cp__card-photo img {
@@ -163,12 +169,12 @@
   gap: 8px;
   align-items: baseline;
   font-family: var(--font-opensauce);
-  font-size: 13px;
-  color: #52525b;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.72);
 }
 .cp__card-price-full {
-  font-size: 12px;
-  color: #a1a1aa;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.4);
 }
 
 .cp__empty {
@@ -196,14 +202,14 @@
 }
 
 .cp__page {
-  width: 40px;
-  height: 40px;
-  border: 1px solid #000;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   background: transparent;
   font-family: var(--font-opensauce);
   font-weight: 600;
-  font-size: 12px;
-  color: #000;
+  font-size: 13px;
+  color: #fff;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -211,9 +217,9 @@
 }
 
 .cp__page.is-active {
-  background: #080808;
-  border-color: #080808;
-  color: #fff;
+  background: #fff;
+  border-color: #fff;
+  color: #000;
   font-weight: 700;
 }
 
@@ -271,7 +277,7 @@
   font-family: var(--font-opensauce);
   font-weight: 300;
   font-size: 14px;
-  color: #666;
+  color: rgba(255, 255, 255, 0.5);
 }
 
 .cp__footer-divider {

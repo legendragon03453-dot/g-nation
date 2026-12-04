@@ -2,8 +2,8 @@
    Figma (get_design_context), não arredondados/adaptados no olho. */
 
 .pp {
-  background: #fff;
-  color: #000;
+  background: #0a0a0a;
+  color: #fff;
 }
 
 .pp--empty {
@@ -31,8 +31,8 @@
    todos os níveis pra bater com a altura da foto. */
 .pp__main {
   display: flex;
-  gap: 64px;
-  padding: 48px 80px;
+  gap: 72px;
+  padding: 40px 64px 64px;
   align-items: center;
   min-height: calc(100vh - var(--gn-navbar-h));
 }
@@ -49,21 +49,25 @@
 .pp__main-photo {
   width: 100%;
   aspect-ratio: 1;
-  max-height: min(56vh, 560px);
-  max-width: min(56vh, 560px);
+  /* A foto era travada em 56vh/560px e sobrava meia tela vazia do lado.
+     Agora ocupa a coluna inteira até ~76% da altura útil. */
+  max-height: min(calc(100vh - var(--gn-navbar-h) - 150px), 820px);
+  max-width: min(calc(100vh - var(--gn-navbar-h) - 150px), 820px);
+  margin: 0 auto;
   overflow: hidden;
-  background: #f4f4f4;
+  background: radial-gradient(circle at 50% 45%, #1e1e1e 0%, #0f0f0f 60%, #0a0a0a 100%);
 }
 
 .pp__main-photo img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* contain: packshot recortado e foto de lifestyle aparecem inteiros */
+  object-fit: contain;
 }
 
 /* product-info — 27:429 */
 .pp__info {
-  width: 560px;
+  width: 480px;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -89,9 +93,9 @@
 .pp__title {
   font-family: var(--font-mono);
   font-weight: 800;
-  font-size: 28px;
+  font-size: 32px;
   line-height: 1.1;
-  color: #000;
+  color: #fff;
 }
 
 .pp__price {
@@ -124,7 +128,7 @@
   font-weight: 700;
   font-size: 14px;
   text-transform: uppercase;
-  color: #000;
+  color: #fff;
 }
 
 .pp__size-guide {
@@ -146,19 +150,20 @@
 }
 
 .pp__chip {
-  border: 1px solid #000;
-  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
   padding: 10px 20px;
   font-family: var(--font-opensauce);
   font-weight: 700;
   font-size: 13px;
-  color: #000;
+  color: #fff;
   cursor: pointer;
 }
 
 .pp__chip.is-active {
-  background: #000;
-  color: #fff;
+  background: #fff;
+  border-color: #fff;
+  color: #000;
 }
 
 .pp__chip--size {
@@ -210,8 +215,9 @@
 }
 
 .pp__btn--buy {
-  background: #000;
+  background: transparent;
   color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.6);
 }
 
 .pp__description {
@@ -225,19 +231,19 @@
   font-weight: 800;
   text-transform: uppercase;
   font-size: 18px;
-  color: #000;
+  color: #fff;
 }
 
 .pp__description p {
   font-family: var(--font-opensauce);
   font-weight: 300;
-  font-size: 14px;
-  line-height: 1.55;
-  color: #888;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .pp__shipping {
-  border: 1px solid #333;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   padding: 14px 16px;
   display: flex;
   align-items: center;
@@ -248,6 +254,7 @@
   width: 19.2px;
   height: 19.2px;
   flex: none;
+  filter: invert(1);
 }
 
 .pp__shipping strong {
@@ -255,7 +262,7 @@
   font-family: var(--font-opensauce);
   font-weight: 700;
   font-size: 14px;
-  color: #000;
+  color: #fff;
 }
 
 .pp__shipping span {
@@ -267,79 +274,52 @@
   margin-top: 2px;
 }
 
-/* OUTROS PRODUTOS — 27:488. No Figma é um bloco de altura fixa (488px)
-   com 3 cards e linhas divisórias verticais rotacionadas; aqui portado
-   como grid real em vez dos x calc()/rotate(90deg) do Figma (que são
-   posicionamento manual, não o jeito certo de fazer isso em CSS — mas
-   preserva o mesmo resultado visual: título à esquerda + 3 colunas com
-   fio vertical entre elas). */
+/* "CONFIRA TAMBÉM" da página de peça: mesmo card da home (<PecaCard/>),
+   fundo preto e malha de fio claro — antes era um bloco branco com card
+   próprio, o único pedaço do site que ainda mudava de cor. */
 .pp__others {
-  background: #fff;
-  border-top: 3px solid #000;
-  padding: 64px 96px;
+  background: #0a0a0a;
+  border-top: 2px solid rgb(228, 228, 231);
   display: grid;
   grid-template-columns: 1fr 3fr;
-  gap: 40px;
-  align-items: center;
 }
 
 .pp__others-title {
+  --tw-stroke: var(--tw-stroke-light);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 56px 48px;
+  border-right: 2px solid rgb(228, 228, 231);
   font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 30px;
-  line-height: 1.4;
-  color: #000;
+  font-weight: 800;
+  font-size: clamp(28px, 2.8vw, 42px);
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: #fff;
 }
 
 .pp__others-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* a borda divisória fica no filho direto da grade (o wrapper de motion),
-   não no card — o card agora vive dentro de um motion.div. */
-.pp__others-grid > div {
-  border-left: 1px solid #000;
+.pp__others-grid > .peca-card:not(:last-child) {
+  border-right: 2px solid rgb(228, 228, 231);
 }
 
-.pp__others-grid > div:first-child {
-  border-left: none;
+.pp__others-grid .peca-card__link {
+  padding: 40px 28px;
 }
 
-.pp__others-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 0 24px;
-}
-
-.pp__others-card-title {
-  font-family: var(--font-opensauce);
-  font-weight: 600;
-  font-size: 16px;
-  color: #000;
-  text-align: center;
-}
-
-.pp__others-photo {
-  width: 100%;
-  max-width: 269px;
-  aspect-ratio: 1;
-  overflow: hidden;
-}
-
-.pp__others-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.pp__others-price {
-  font-family: var(--font-opensauce);
-  font-weight: 300;
-  font-size: 20px;
-  color: #000;
+/* 4ª peça só existe pra fechar a malha 2x2 do celular */
+@media (min-width: 701px) {
+  .pp__others-grid > .peca-card:nth-child(4) {
+    display: none;
+  }
+  .pp__others-grid > .peca-card:nth-child(3) {
+    border-right: none;
+  }
 }
 
 /* footer-g-nation — 27:507. Próprio dessa tela, diferente do Footer.jsx
@@ -505,28 +485,28 @@
   }
   .pp__main-photo {
     max-width: 100%;
-    max-height: 60vh;
+    max-height: 70vh;
   }
   /* "Confira também": o título deixa de disputar coluna com os cards e
      vai pra cima, mas os CARDS continuam em 3 colunas — são peças pra
      comparar, empilhar uma embaixo da outra desperdiça a tela. */
   .pp__others {
     grid-template-columns: 1fr;
-    padding: 40px 24px;
-    gap: 24px;
   }
   .pp__others-title {
+    flex-direction: row;
+    gap: 0.3em;
+    padding: 32px 24px;
+    border-right: none;
+    border-bottom: 2px solid rgb(228, 228, 231);
     font-size: 24px;
-    line-height: 1.15;
   }
-  .pp__others-card {
-    padding: 0 12px;
+  .pp__others-title .tw-solid,
+  .pp__others-title .tw-outline {
+    display: inline;
   }
-  .pp__others-card-title {
-    font-size: 17px;
-  }
-  .pp__others-price {
-    font-size: 15px;
+  .pp__others-grid .peca-card__link {
+    padding: 20px 12px;
   }
   /* mesma grade de 2 colunas do resto do site.
      `minmax(0, 1fr)` e NÃO `1fr`: `1fr` é `minmax(auto, 1fr)`, e o `auto`
@@ -579,24 +559,23 @@
   }
   /* 3 cards de peça em 390px viram 120px cada — aí sim vira miniatura.
      2 colunas é o piso; a terceira peça fica órfã e tudo bem. */
-  .pp__others {
-    padding: 32px 16px;
-  }
   .pp__others-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pp__others-grid > .peca-card:not(:last-child) {
+    border-right: none;
+  }
+  .pp__others-grid > .peca-card:nth-child(odd) {
+    border-right: 2px solid rgb(228, 228, 231);
+  }
+  .pp__others-grid > .peca-card:nth-child(n + 3) {
+    border-top: 2px solid rgb(228, 228, 231);
   }
   .pp__others-title {
     font-size: 20px;
   }
-  .pp__others-card {
-    padding: 0 8px;
-  }
-  .pp__others-card-title {
-    font-size: 14px;
-  }
-  .pp__others-price {
-    font-size: 13px;
+  .pp__others-grid .peca-card__link {
+    padding: 16px 8px;
   }
   /* chips de tamanho: 3 por linha em vez de quebrarem soltos */
   .pp__chip--size {

@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "react";
-import { Routes, Route, useParams, useLocation, useNavigationType } from "react-router-dom";
+import { Routes, Route, Navigate, useParams, useLocation, useNavigationType } from "react-router-dom";
 import RadarBackground from "./components/RadarBackground";
 import SoundToggle from "./components/SoundToggle";
 import Navbar from "./components/Navbar";
@@ -140,6 +140,8 @@ function App() {
           <Route path="/pedido/:id" element={<IrParaConta />} />
           {/* ponte pro checkout da Shopify */}
           <Route path="/checkout" element={<CheckoutPage />} />
+          {/* contato é uma seção da home; /contato digitado ou de link antigo dava 404 */}
+          <Route path="/contato" element={<Navigate to="/#contato" replace />} />
 
           {/* PAINEL DA LOJA (Figma 27:545). Rotas aninhadas: a sidebar
               vive no AdminLayout e cada seção tem URL própria — assim o
